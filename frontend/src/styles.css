@@ -1,0 +1,297 @@
+body {
+    margin: 0;
+}
+.studio {
+    --line: 1px solid var(--border, color-mix(in srgb, CanvasText 14%, transparent));
+    --quiet: var(--muted-foreground, GrayText);
+    --hover: var(--accent, ButtonFace);
+    display: grid;
+    grid-template-columns: clamp(12rem, 21vw, 20rem) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+    overflow: hidden;
+    font-size: 0.92rem;
+}
+.studio.hidden {
+    grid-template-columns: minmax(0, 1fr);
+}
+header,
+nav,
+.strip {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.52rem 0.95rem;
+    border-bottom: var(--line);
+}
+header {
+    grid-column: 1/-1;
+}
+h1 {
+    font-size: 1.03rem;
+    font-weight: 620;
+    letter-spacing: -0.025em;
+    margin: 0;
+}
+header small,
+nav strong {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+small {
+    color: var(--quiet);
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+}
+button {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    padding: 0.32rem 0.56rem;
+    border-radius: var(--radius, 5px);
+}
+button:hover,
+tbody tr:hover,
+tbody tr[data-selected='true'] {
+    background: var(--hover);
+}
+button:focus-visible,
+summary:focus-visible {
+    outline: 2px solid var(--ring, Highlight);
+}
+button[aria-pressed='true'] {
+    background: var(--sidebar-accent, var(--hover));
+    color: var(--sidebar-accent-foreground, inherit);
+    font-weight: 600;
+}
+.studio .dory-button {
+    min-height: 1.9rem;
+    padding: 0.25rem 0.65rem;
+}
+.explorer {
+    background: var(--sidebar, var(--background, Canvas));
+    border-right: var(--line);
+    padding: 0.85rem 0.7rem;
+    overflow: auto;
+    color: var(--sidebar-foreground, inherit);
+}
+.explorer .dory-input {
+    width: 100%;
+    margin-bottom: 0.7rem;
+}
+.explorer details {
+    margin-bottom: 0.6rem;
+}
+summary {
+    cursor: pointer;
+    font-weight: 550;
+    padding: 0.45rem 0.3rem;
+    overflow-wrap: anywhere;
+}
+.explorer summary small {
+    float: right;
+}
+.explorer button {
+    display: block;
+    text-align: left;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.explorer button span {
+    color: var(--quiet);
+    padding-right: 0.3rem;
+}
+.main {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    min-width: 0;
+}
+nav {
+    padding-block: 0;
+    gap: 0.2rem;
+    overflow-x: auto;
+    flex-shrink: 0;
+}
+nav strong {
+    min-width: 6rem;
+}
+nav button {
+    white-space: nowrap;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    padding: 0.85rem 0.68rem;
+    color: var(--quiet);
+}
+nav button[aria-pressed='true'] {
+    background: transparent;
+    color: inherit;
+    border-bottom-color: var(--primary, CanvasText);
+}
+.editor {
+    height: clamp(7rem, 24dvh, 23rem);
+    resize: vertical;
+    overflow: auto;
+    min-height: 5rem;
+    max-height: 60dvh;
+}
+.cm-editor {
+    height: 100%;
+    font-size: 0.91rem;
+    background: var(--code, var(--background, Canvas));
+    color: var(--code-foreground, inherit);
+}
+.cm-editor .cm-gutters {
+    background: var(--muted, ButtonFace);
+    color: var(--quiet);
+    border-right: var(--line);
+}
+.cm-editor .cm-activeLine,
+.cm-editor .cm-activeLineGutter {
+    background: color-mix(in srgb, currentColor 4%, transparent);
+}
+.cm-editor .cm-content {
+    caret-color: currentColor;
+}
+.cm-editor .cm-cursor {
+    border-left-color: currentColor;
+}
+.cm-editor.cm-focused {
+    outline: none;
+}
+.strip {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+.results {
+    display: flex;
+    flex: 1;
+    position: relative;
+    min-height: 10rem;
+    overflow: hidden;
+}
+.scroll,
+.results .dory-table,
+.detail {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    border: 0;
+    border-radius: 0;
+}
+.scroll,
+.detail {
+    padding: 0.6rem 1rem;
+    overflow-wrap: anywhere;
+}
+.studio .dory-table td,
+.studio .dory-table th {
+    max-width: 24rem;
+    padding: 0.42rem 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+.results td {
+    cursor: pointer;
+}
+.detail {
+    border-left: var(--line);
+    flex: 0 0 40%;
+    background: var(--background, Canvas);
+}
+.detail .strip {
+    position: sticky;
+    top: -0.6rem;
+    padding-inline: 0;
+    background: inherit;
+}
+.tree {
+    margin-left: 0.65rem;
+    padding-left: 0.8rem;
+    border-left: var(--line);
+    line-height: 1.9;
+}
+.tree strong {
+    font-weight: 500;
+    color: var(--quiet);
+}
+code,
+pre {
+    font:
+        0.88rem/1.65 ui-monospace,
+        monospace;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+[role='alert'] {
+    color: var(--destructive, CanvasText);
+    padding: 0.4rem;
+}
+@media (max-width: 730px) {
+    .studio {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
+    }
+    .studio.hidden {
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    .explorer {
+        max-height: 23dvh;
+        border-bottom: var(--line);
+    }
+    .detail {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+    }
+    .strip {
+        padding: 0.35rem;
+    }
+    .main {
+        min-height: 0;
+    }
+    header {
+        padding: 0.4rem;
+    }
+    h1 {
+        font-size: 0.93rem;
+    }
+}
+
+.studio {
+    --hover: var(--accent, color-mix(in srgb, CanvasText 9%, Canvas));
+    --quiet: var(--muted-foreground, color-mix(in srgb, CanvasText 72%, Canvas));
+}
+.studio .dory-table th,
+.cm-editor .cm-gutters {
+    background: var(--muted, color-mix(in srgb, CanvasText 6%, Canvas));
+    color: var(--quiet);
+}
+.studio .dory-table th {
+    text-align: left;
+}
+.studio .dory-table tbody td:first-child button {
+    color: var(--quiet);
+}
+.studio .cm-editor .cm-gutters {
+    padding-right: 0.2rem;
+}
+.studio button[aria-pressed='true'] {
+    color: var(--foreground, CanvasText);
+}
+.studio [role='alert'] {
+    overflow-wrap: anywhere;
+}
+.studio .editor .cm-content {
+    font-family: ui-monospace, monospace;
+}
+.studio header img {
+    width: 1.45rem;
+    height: 1.45rem;
+}
