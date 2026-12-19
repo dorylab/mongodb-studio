@@ -3,68 +3,12 @@ import { resolveSrv } from 'node:dns/promises';
 import { MongoClient, BSON, type Document, type AbstractCursor, type MongoClientOptions } from 'mongodb';
 import type { AppDriver, RemoteConfig, DriverConnection, RemoteValues } from '@getdory/app-protocol';
 import { features } from './features';
-import { bounded, check, record, valid, timeout, resolveHost, failure, type Row } from './common';
+import { bounded, record, valid, timeout, resolveHost, failure, type Row } from './common';
 export { hello } from './features';
 
-const denied = new Set([
-    '$where',
-    '$function',
-    '$accumulator',
-    '$out',
-    '$merge',
-    '$code',
-    '$changeStream',
-    '$currentOp',
-    '$listSessions',
-    '$listLocalSessions',
-    '$collStats',
-    '$indexStats',
-    '$documents',
-    '$unionWith',
-    '$lookup',
-    '$graphLookup',
-    '$search',
-    '$searchMeta',
-    '$vectorSearch',
-    '$planCacheStats',
-    '$queryStats',
-    '$listSampledQueries',
-    '$listSearchIndexes',
-    '$rankFusion',
-    '$scoreFusion',
-]);
-const stages = new Set([
-    '$match',
-    '$project',
-    '$group',
-    '$sort',
-    '$limit',
-    '$skip',
-    '$unwind',
-    '$count',
-    '$sortByCount',
-    '$facet',
-    '$bucket',
-    '$bucketAuto',
-    '$addFields',
-    '$set',
-    '$unset',
-    '$replaceRoot',
-    '$replaceWith',
-    '$sample',
-    '$setWindowFields',
-]);
-export function parseQuery(input: unknown, pipeline: boolean) {
-    check(input, denied);
-    if (pipeline) {
-        valid(Array.isArray(input) && input.length <= 100);
-        for (const stage of input) valid(record(stage) && Object.keys(stage).length === 1 && stages.has(Object.keys(stage)[0]));
-    } else {
-        valid(record(input) && Object.keys(input).every((k) => ['filter', 'projection', 'sort', 'limit'].includes(k)));
-        for (const key of ['filter', 'projection', 'sort']) if (input[key] !== undefined) valid(record(input[key]));
-        if (input.limit !== undefined) valid(typeof input.limit === 'number' && Number.isSafeInteger(input.limit) && input.limit > 0);
-    }
-}
+import { parseQuery, infer, sampling } from './queries';
+import { preview } from './preview';
+export { parseQuery } from './queries';
 export function connectionUri(o: RemoteValues) {
     if (o.mode === 'URI') {
         const uri = o.uri;
@@ -181,29 +125,8 @@ function split(table: string) {
 function encode(doc: Document): Row {
     return BSON.EJSON.serialize(doc, { relaxed: false });
 }
-function infer(docs: Row[]) {
-    const fields = new Map<string, Map<string, number>>();
-    function visit(doc: Row, prefix = '') {
-        for (const [key, value] of Object.entries(doc)) {
-            const name = prefix + key;
-            const tag = record(value) && Object.keys(value).find((k) => k.startsWith('$'));
-            const kind = tag ? tag.slice(1) : Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value;
-            const counts = fields.get(name) ?? new Map<string, number>();
-            counts.set(kind, (counts.get(kind) ?? 0) + 1);
-            fields.set(name, counts);
-            if (!tag && record(value)) visit(value, name + '.');
-        }
-    }
-    for (const d of docs) visit(d);
-    return {
-        sampleSize: docs.length,
-        fields: Array.from(fields, ([name, counts]) => ({
-            name,
-            type: [...counts.keys()].join(' | '),
-            counts: Object.fromEntries(counts),
-            presence: [...counts.values()].reduce((a, b) => a + b, 0) / docs.length,
-        })),
-    };
+function decode(v: unknown): Document {
+    return BSON.EJSON.deserialize((v ?? {}) as Document, { relaxed: false });
 }
 type State = { cursor: AbstractCursor<Document>; timer?: NodeJS.Timeout; pending?: Row; busy?: boolean };
 export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<DriverConnection> => {
@@ -286,8 +209,16 @@ export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<
             state.busy = false;
         }
     }
-    async function schema(db: string, col: string, signal: AbortSignal) {
-        const cursor = collection(db, col).find({}, { signal, limit: 100, timeoutMS: ms });
+    async function schema(db: string, col: string, signal: AbortSignal, body?: unknown) {
+        const { filter, size, random } = sampling(body);
+        const target = collection(db, col);
+        const cursor = random
+            ? target.aggregate([...(Object.keys(filter).length ? [{ $match: decode(filter) }] : []), { $sample: { size } }], {
+                  signal,
+                  timeoutMS: ms,
+                  allowDiskUse: false,
+              })
+            : target.find(decode(filter), { signal, limit: size, timeoutMS: ms });
         const rows: Row[] = [];
         let bytes = 0;
         try {
@@ -300,7 +231,112 @@ export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<
         } finally {
             await cursor.close();
         }
-        return bounded(infer(rows));
+        return bounded({ ...infer(rows), byteLimit: bytes > 8_000_000 });
+    }
+    async function run(method: string, a: Row, signal: AbortSignal) {
+        const { db, col } = names(a.database, a.collection);
+        const target = collection(db, col);
+        if (method === 'inferSchema') return await schema(db, col, signal, a.body);
+        if (method === 'listIndexes') {
+            const cursor = target.listIndexes({ timeoutMS: ms });
+            const stop = () => void cursor.close().catch(() => {});
+            signal.addEventListener('abort', stop, { once: true });
+            try {
+                const data = await cursor.toArray();
+                signal.throwIfAborted();
+                return bounded(data.map(encode));
+            } finally {
+                signal.removeEventListener('abort', stop);
+                await cursor.close();
+            }
+        }
+        if (method === 'overview') {
+            const info = await client.db(db).command({ collStats: col, scale: 1, maxTimeMS: ms }, { signal });
+            return {
+                count: Number(info.count),
+                size: Number(info.size),
+                storage: Number(info.storageSize),
+                indexes: Number(info.nindexes),
+                indexSize: Number(info.totalIndexSize),
+                average: Number(info.avgObjSize ?? 0),
+            };
+        }
+        if (method === 'performance') {
+            // Do not forward serverStatus, which also contains deployment details.
+            const stats = await client.db('admin').command({ serverStatus: 1, maxTimeMS: ms }, { signal });
+            const pick = (doc: unknown, key: string) => (record(doc) && doc[key] != null ? Number(doc[key]) : undefined);
+            return {
+                connections: pick(stats.connections, 'current'),
+                available: pick(stats.connections, 'available'),
+                resident: pick(stats.mem, 'resident'),
+                networkIn: pick(stats.network, 'bytesIn'),
+                networkOut: pick(stats.network, 'bytesOut'),
+                reads: pick(stats.opcounters, 'query'),
+                inserts: pick(stats.opcounters, 'insert'),
+                updates: pick(stats.opcounters, 'update'),
+                deletes: pick(stats.opcounters, 'delete'),
+                uptime: pick(stats, 'uptime'),
+            };
+        }
+        valid(['find', 'aggregate', 'explain', 'previewStage'].includes(method), 'FORBIDDEN');
+        if (method === 'explain') valid(a.kind === 'find' || a.kind === 'aggregate');
+        const pipeline = method === 'aggregate' || method === 'previewStage' || (method === 'explain' && a.kind === 'aggregate');
+        const lookups = parseQuery(a.body, pipeline);
+        if (lookups.length) {
+            const allowed = await collections(db, signal);
+            valid(
+                lookups.every((name) => allowed.some((item) => item.name === name && item.kind === 'collection')),
+                'FORBIDDEN',
+            );
+        }
+        const options = { maxTimeMS: ms, batchSize: 51, signal };
+        if (method === 'previewStage') {
+            valid(Array.isArray(a.body) && a.body.length);
+            const previewRows = async (stages: unknown[]) => {
+                const sample = target.aggregate([...(BSON.EJSON.deserialize(stages, { relaxed: false }) as Document[]), { $limit: 10 }], {
+                    ...options,
+                    allowDiskUse: false,
+                });
+                const rows: Row[] = [];
+                try {
+                    for await (const item of sample) rows.push(encode(item));
+                    return bounded(rows);
+                } finally {
+                    await sample.close();
+                }
+            };
+            return bounded({ input: await previewRows(a.body.slice(0, -1)), output: await previewRows(a.body) });
+        }
+        const body = a.body as Row;
+        const cursor = pipeline
+            ? target.aggregate(BSON.EJSON.deserialize(body, { relaxed: false }) as Document[], { ...options, allowDiskUse: false })
+            : target.find(decode(body.filter), {
+                  ...options,
+                  projection: decode(body.projection),
+                  sort: body.sort as Document | undefined,
+                  skip: body.skip as number | undefined,
+                  limit: body.limit as number | undefined,
+              });
+        if (method === 'explain') {
+            const mode = a.mode ?? 'queryPlanner';
+            valid(mode === 'queryPlanner' || mode === 'executionStats');
+            try {
+                const plan = await cursor.explain(mode);
+                // Keep query diagnostics, not addresses or session metadata.
+                const clean = JSON.parse(
+                    JSON.stringify(plan, (k, v) =>
+                        ['serverInfo', 'connectionString', 'host', 'lsid', '$clusterTime', 'signature'].includes(k) ? undefined : v,
+                    ),
+                );
+                return bounded(clean);
+            } finally {
+                await cursor.close();
+            }
+        }
+        valid(cursors.size < 8);
+        const key = randomUUID();
+        cursors.set(key, { cursor });
+        return await page(key, signal);
     }
     return {
         capabilities: () => features,
@@ -341,33 +377,7 @@ export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<
                 if (method === 'listCollections') return await collections(a.database, signal);
                 if (method === 'closeCursor') return await release(String(a.cursor));
                 if (method === 'nextPage') return await page(String(a.cursor), signal);
-                const { db, col } = names(a.database, a.collection);
-                const target = collection(db, col);
-                if (method === 'inferSchema') return await schema(db, col, signal);
-                if (method === 'listIndexes') return bounded((await target.listIndexes({ timeoutMS: ms }).toArray()).map(encode));
-                valid(method === 'find' || method === 'aggregate', 'FORBIDDEN');
-                valid(cursors.size < 8);
-                parseQuery(a.body, method === 'aggregate');
-                const options = { maxTimeMS: ms, batchSize: 51, signal };
-                let cursor: AbstractCursor<Document>;
-                if (method === 'aggregate')
-                    cursor = target.aggregate(BSON.EJSON.deserialize(a.body as Document, { relaxed: false }) as Document[], {
-                        ...options,
-                        allowDiskUse: false,
-                    });
-                else {
-                    const body = a.body as Row;
-                    const decode = (v: unknown) => BSON.EJSON.deserialize((v ?? {}) as Document, { relaxed: false });
-                    cursor = target.find(decode(body.filter), {
-                        ...options,
-                        projection: decode(body.projection),
-                        sort: body.sort as Document | undefined,
-                        limit: body.limit as number | undefined,
-                    });
-                }
-                const key = randomUUID();
-                cursors.set(key, { cursor });
-                return await page(key, signal);
+                return await run(method, a, signal);
             } catch (e) {
                 return failure(e);
             }
@@ -378,41 +388,3 @@ export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<
         },
     };
 };
-function preview(): DriverConnection {
-    const rows = Array.from({ length: 75 }, (_, i) => ({
-        _id: { $oid: (i + 1).toString(16).padStart(24, '0') },
-        status: i % 3 ? 'paid' : 'pending',
-        amount: 20 + i,
-        customer: { name: ['Alice', 'Sam', 'Kim'][i % 3] },
-    }));
-    return {
-        capabilities: () => features,
-        listTables: () => ['ecommerce.orders'],
-        describeTable: () => infer(rows).fields,
-        scan: ({ offset, limit }) => ({
-            rows: rows.slice(offset, offset + limit),
-            hasMore: offset + limit < rows.length,
-            nextOffset: Math.min(rows.length, offset + limit),
-        }),
-        invoke({ method, args }, signal) {
-            signal.throwIfAborted();
-            if (method === 'listDatabases') return ['ecommerce'];
-            if (method === 'listCollections') return ['orders', 'products', 'customers'].map((name) => ({ name, kind: 'collection' }));
-            if (method === 'inferSchema') return infer(rows);
-            if (method === 'listIndexes') return [{ name: '_id_', key: { _id: 1 } }];
-            if (method === 'closeCursor') return;
-            if (method === 'nextPage') return { rows: rows.slice(50), took: 1 };
-            parseQuery(args.body, method === 'aggregate');
-            return method === 'aggregate'
-                ? {
-                      rows: [
-                          { _id: 'paid', count: 50 },
-                          { _id: 'pending', count: 25 },
-                      ],
-                      took: 2,
-                  }
-                : { rows: rows.slice(0, 50), cursor: 'sample', took: 2 };
-        },
-        close() {},
-    };
-}

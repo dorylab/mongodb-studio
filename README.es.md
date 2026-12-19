@@ -4,9 +4,19 @@
 
 Espacio de trabajo de solo lectura de Dory para MongoDB 7 / 8.
 
-Explora colecciones, tipos de campos inferidos e índices. Ejecuta Find y agregaciones. Usa una URI (incluido Atlas SRV) o configura servidores, SCRAM y TLS. Sin SRV incluye todos los miembros del conjunto de réplicas. Usa JSON extendido para BSON. Se bloquean JavaScript, uniones entre colecciones y escrituras.
+En Documentos puedes filtrar por tipo BSON, inspeccionar campos anidados, comparar dos documentos y graficar una página. Edita JSON extendido o convierte Find en una canalización. Las vistas y los favoritos se guardan por conexión. El historial se limita a la sesión actual.
 
 ![MongoDB Studio](docs/workspace.png)
+
+En «Árbol», pulsa Intro o Espacio para expandir un campo. Selecciona un valor para copiar su JSON extendido o filtrar por su ruta anidada. El árbol usa `react-json-tree`. El visor JSON de solo lectura usa Monaco Editor y permite plegar el contenido y buscar con Ctrl/Cmd + F.
+
+Reordena, desactiva y duplica etapas. La vista previa ejecuta la entrada y la salida por separado y muestra hasta diez documentos de cada una. Esquema analiza hasta 1.000 documentos y permite filtrar por tipo o valor. Explain usa `queryPlanner` por defecto. Elige `executionStats` para ejecutar el plan ganador. Resumen y Rendimiento requieren los permisos para `collStats` y `serverStatus`.
+
+![Vista previa de una etapa](docs/pipeline.png)
+
+Se permite `$lookup` de igualdad entre colecciones autorizadas de la misma base de datos. Se bloquean las subconsultas en uniones, JavaScript y las escrituras. Usa una URI (incluido Atlas SRV) o configura servidores, SCRAM y TLS. Sin SRV incluye todos los miembros del conjunto de réplicas.
+
+Los hosts compatibles permiten exportar la página en CSV (columnas visibles), JSON o JSONL (JSON extendido). La vista previa usa datos locales y métricas simuladas.
 
 ## Instalación
 

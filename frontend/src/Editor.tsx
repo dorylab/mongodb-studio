@@ -1,32 +1,82 @@
-import { useEffect, useRef } from 'react';
-import { EditorView, basicSetup } from 'codemirror';
-import { json, jsonParseLinter } from '@codemirror/lang-json';
-import { linter } from '@codemirror/lint';
-export default function Editor({ value, onChange }: { value: string; onChange: (s: string) => void }) {
-    const mount = useRef<HTMLDivElement>(null);
-    const editor = useRef<EditorView | null>(null);
-    useEffect(() => {
-        const view = new EditorView({
-            parent: mount.current!,
-            extensions: [
-                basicSetup,
-                json(),
-                linter(jsonParseLinter()),
-                EditorView.lineWrapping,
-                EditorView.updateListener.of((u) => {
-                    if (u.docChanged) onChange(u.state.doc.toString());
-                }),
-            ],
-        });
-        editor.current = view;
-        return () => {
-            view.destroy();
-            editor.current = null;
-        };
-    }, [onChange]);
-    useEffect(() => {
-        const view = editor.current;
-        if (view && view.state.doc.toString() !== value) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } });
-    }, [value]);
-    return <div ref={mount} className="editor" />;
+import { useMemo, useRef } from 'react';
+import { Search } from 'lucide-react';
+import { QueryEditor, type QueryEditorHandle } from '@getdory/app-ui/monaco';
+import { operators, initialFind } from './model';
+import { useText } from './ui';
+
+const keywords = [
+    ...operators,
+    ...Object.keys(initialFind),
+    'from',
+    'localField',
+    'foreignField',
+    'as',
+    '$and',
+    '$or',
+    '$nor',
+    '$not',
+    '$eq',
+    '$ne',
+    '$gt',
+    '$gte',
+    '$lt',
+    '$lte',
+    '$in',
+    '$nin',
+    '$exists',
+    '$type',
+    '$elemMatch',
+    '$size',
+    '$all',
+    '$regex',
+    '$expr',
+    '$sum',
+    '$avg',
+    '$min',
+    '$max',
+    '$first',
+    '$last',
+    '$push',
+    '$addToSet',
+    '$oid',
+    '$date',
+    '$numberInt',
+    '$numberLong',
+    '$numberDouble',
+    '$numberDecimal',
+];
+
+export default function Editor({
+    value,
+    onChange,
+    onRun,
+    fields = [],
+    name,
+}: {
+    value: string;
+    onChange: (s: string) => void;
+    onRun: () => void;
+    fields?: string[];
+    name: string;
+}) {
+    const suggestions = useMemo(() => [...new Set([...fields, ...keywords, ...fields.map((field) => '$' + field)])], [fields]);
+    return (
+        <div className="queryEditor">
+            <QueryEditor value={value} onChange={onChange} onRun={onRun} suggestions={suggestions} ariaLabel={name} />
+        </div>
+    );
+}
+
+export function ReadOnlyJson({ value, name = 'JSON' }: { value: string; name?: string }) {
+    const editor = useRef<QueryEditorHandle>(null);
+    const t = useText();
+    return (
+        <div className="readJson">
+            <button type="button" className="findJson" aria-label={t.findJson + ' · JSON'} onClick={() => editor.current?.find()}>
+                <Search />
+                {t.findJson}
+            </button>
+            <QueryEditor ref={editor} value={value} readOnly ariaLabel={name} />
+        </div>
+    );
 }

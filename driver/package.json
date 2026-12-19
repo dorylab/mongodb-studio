@@ -1,9 +1,10 @@
 {
     "name": "mongodb-studio-driver",
-    "version": "0.1.0",
+    "version": "0.2.1",
     "private": true,
     "type": "module",
     "dependencies": {
+        "mingo": "7.2.0",
         "mongodb": "7.10.1"
     }
 }

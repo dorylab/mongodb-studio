@@ -4,9 +4,19 @@
 
 Dory 只读工作台，适用于 MongoDB 7 / 8。
 
-浏览数据库和集合，查看抽样字段类型和索引，执行 Find 和聚合管道。可用连接串（含 Atlas SRV），或手动配置主机、SCRAM 和 TLS。非 SRV 副本集请列全成员主机名。BSON 值使用扩展 JSON。禁用 JavaScript、跨集合关联和写入阶段。
+在「文档」页按 BSON 类型筛选、检查嵌套字段、比较两条文档，或用当前页绘图。可以直接编辑扩展 JSON，也可以把 Find 转成聚合管道。保存的视图和收藏按连接隔离，历史仅保留在当前会话。
 
 ![MongoDB Studio](docs/workspace.png)
+
+在「树形」视图按回车或空格展开字段，点击值可复制扩展 JSON 或按嵌套路径筛选。树形浏览使用 `react-json-tree`，只读 JSON 查看器使用 Monaco Editor，支持折叠和 Ctrl/Cmd + F 查找。
+
+在「聚合」页拖动、禁用或复制阶段。「执行至此」分别运行阶段的输入和输出，各展示最多 10 条样本。「字段结构」可按筛选条件抽取最多 1,000 条文档，点击类型或值回到文档筛选。Explain 默认只请求 `queryPlanner`，手动选择 `executionStats` 才完整执行选中的计划。概览与性能面板分别需要 `collStats` 与 `serverStatus` 权限。
+
+![分步调试管道](docs/pipeline.png)
+
+仅支持同库、已授权集合之间的简单等值 `$lookup`，禁用关联子管道、JavaScript 和写入。可使用连接串（含 Atlas SRV），或手动配置主机、SCRAM 和 TLS。非 SRV 副本集请列全成员主机名。
+
+宿主允许时，可导出当前页 CSV（仅可见列）、JSON 或 JSONL（完整扩展 JSON）。独立预览使用本地合成数据和模拟的执行计划及性能指标。
 
 ## 安装
 

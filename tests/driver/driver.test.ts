@@ -30,3 +30,56 @@ test('reject unsafe connection options and write or code execution stages', () =
     expect(() => parseQuery({ filter: { $where: 'x' } }, false)).toThrow();
     expect(() => parseQuery([{ $match: { status: 'paid' } }], true)).not.toThrow();
 });
+
+import { sampling, infer } from '../../driver/src/queries';
+const lookup = { from: 'customers', localField: 'customerId', foreignField: '_id', as: 'joined' };
+test('only direct same-database equality lookups are accepted', () => {
+    expect(parseQuery([{ $lookup: lookup }], true)).toEqual(['customers']);
+    for (const spec of [
+        { ...lookup, from: 'private.customers' },
+        { ...lookup, from: 'system.profile' },
+        { ...lookup, pipeline: [{ $out: 'x' }] },
+        { ...lookup, from: { db: 'x', coll: 'y' } },
+        { ...lookup, localField: '$x' },
+        { ...lookup, as: 'x.__proto__' },
+    ]) {
+        expect(() => parseQuery([{ $lookup: spec }], true)).toThrow();
+    }
+    for (const stage of [
+        { $unionWith: 'orders' },
+        { $facet: { bad: [{ $lookup: lookup }] } },
+        { $graphLookup: {} },
+        { $match: { $where: 'false' } },
+    ]) {
+        expect(() => parseQuery([stage], true)).toThrow();
+    }
+    expect(() => parseQuery({ skip: -1 }, false)).toThrow();
+    expect(() => parseQuery({ skip: 5, limit: 10 }, false)).not.toThrow();
+    expect(() => sampling({ size: 1001 })).toThrow();
+    expect(() => sampling({ filter: { $where: 'true' } })).toThrow();
+});
+test('Schema distinguishes presence, BSON types and null from missing', () => {
+    const schema = infer([{ a: { v: { $numberLong: '9223372036854775807' } } }, { a: { v: null } }, { a: {} }, {}]);
+    expect(schema.fields.find((f) => f.name === 'a.v')).toMatchObject({ presence: 0.5, counts: { long: 1, null: 1 } });
+});
+test('preview respects filters, limits, lookup grants, explain verbosity and stage boundaries', async () => {
+    const s = new AbortController().signal;
+    const conn = await open(config, s);
+    const read = async (method: string, body: unknown, extra: Record<string, unknown> = {}) =>
+        conn.invoke!({ method, args: { database: 'ecommerce', collection: 'orders', body, ...extra } }, s);
+    try {
+        const find = { filter: { status: 'paid' }, skip: 1, limit: 2 };
+        expect(await read('find', find)).toMatchObject({ rows: [{ orderNo: 'SO-10591' }, { orderNo: 'SO-10593' }] });
+        const stage = await read('previewStage', [{ $limit: 1 }, { $lookup: lookup }]);
+        expect(stage).toMatchObject({ input: [{ customerId: 'C-260' }], output: [{ joined: [{ _id: 'C-260' }] }] });
+        expect(await read('inferSchema', { filter: { status: 'paid' }, size: 7 })).toMatchObject({ sampleSize: 7 });
+        await expect(read('aggregate', [{ $lookup: { ...lookup, from: 'denied' } }])).rejects.toThrow('FORBIDDEN');
+        expect(await read('explain', find, { kind: 'find' })).not.toHaveProperty('executionStats');
+        expect(await read('explain', find, { kind: 'find', mode: 'executionStats' })).toHaveProperty('executionStats.nReturned', 2);
+        const first = (await read('find', {})) as { cursor: string };
+        await read('closeCursor', undefined, { cursor: first.cursor });
+        await expect(read('nextPage', undefined, { cursor: first.cursor })).rejects.toThrow('CURSOR_EXPIRED');
+    } finally {
+        await conn.close();
+    }
+});

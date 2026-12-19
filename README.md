@@ -4,9 +4,19 @@
 
 A read-only Dory workspace for MongoDB 7 / 8.
 
-Browse collections, sample field types, inspect indexes and run Find or aggregation pipelines. Use a MongoDB URI (including Atlas SRV) or manual hosts with SCRAM and TLS. List all replica set members for non-SRV connections. Use Extended JSON for BSON values. JavaScript, cross-collection joins and write stages are blocked.
+Use the Documents tab to filter typed BSON values, inspect nested fields, compare two documents or chart one page. Edit Extended JSON directly or move Find to Aggregations. Saved views and favorites are scoped to the connection. History stays in this session.
 
 ![MongoDB Studio](docs/workspace.png)
+
+In Tree view, expand a field with Enter or Space. Select a value to copy its Extended JSON or filter by its nested path. Tree view uses `react-json-tree`. The read-only Monaco Editor JSON viewer supports folding and search with Ctrl/Cmd + F.
+
+Reorder, disable and duplicate stages. Run to a stage to see independent input and output samples of up to ten documents each. Use Schema to sample up to 1,000 documents, then choose a type or value to open a filter. Explain defaults to `queryPlanner`. Request `executionStats` explicitly to execute the winning plan. Overview and Performance use `collStats` and `serverStatus` when permitted.
+
+![Pipeline preview](docs/pipeline.png)
+
+Only direct equality `$lookup` stages targeting an authorized collection in the same database are supported. Nested pipelines in joins, JavaScript and writes are blocked. Connect via URI (including Atlas SRV) or manual hosts with SCRAM and TLS. List all replica set members for non-SRV connections.
+
+On supported hosts export the current page as CSV (visible columns), JSON or JSONL (full Extended JSON). The standalone preview uses local samples and simulated telemetry.
 
 ## Installation
 

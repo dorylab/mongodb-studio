@@ -2,296 +2,932 @@ body {
     margin: 0;
 }
 .studio {
-    --line: 1px solid var(--border, color-mix(in srgb, CanvasText 14%, transparent));
-    --quiet: var(--muted-foreground, GrayText);
-    --hover: var(--accent, ButtonFace);
-    display: grid;
-    grid-template-columns: clamp(12rem, 21vw, 20rem) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    --fg: var(--foreground, CanvasText);
+    --bg: var(--background, Canvas);
+    --edge: var(--border, color-mix(in srgb, var(--fg) 14%, var(--bg)));
+    --line: 1px solid var(--edge);
+    --quiet: var(--muted-foreground, color-mix(in srgb, var(--fg) 68%, var(--bg)));
+    --muted-bg: var(--muted, color-mix(in srgb, var(--fg) 5%, var(--bg)));
+    --hover: var(--accent, color-mix(in srgb, var(--fg) 8%, var(--bg)));
+    --brand: var(--chart-2, light-dark(#0e7254, #67d4ae));
+    --mark: color-mix(in srgb, var(--brand) 10%, var(--bg));
     height: 100dvh;
+    display: grid;
+    grid-template-columns: clamp(190px, 18vw, 280px) minmax(0, 1fr);
+    grid-template-rows: 40px minmax(0, 1fr);
+    font-size: 0.93em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.45;
     overflow: hidden;
-    font-size: 0.92rem;
 }
 .studio.hidden {
     grid-template-columns: minmax(0, 1fr);
 }
-header,
-nav,
-.strip {
-    display: flex;
+.studio *:not(:where(.monaco-editor *)) {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) transparent;
+}
+.studio :where(div, section, aside, nav, form, label):not(:where(.monaco-editor *)) {
+    min-width: 0;
+    min-height: 0;
+}
+.studio [hidden] {
+    display: none;
+}
+.studio button:not(:where(.monaco-editor *, .dory-button, .dory-select)) {
+    display: inline-flex;
+    gap: 6px;
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.52rem 0.95rem;
-    border-bottom: var(--line);
-}
-header {
-    grid-column: 1/-1;
-}
-h1 {
-    font-size: 1.03rem;
-    font-weight: 620;
-    letter-spacing: -0.025em;
-    margin: 0;
-}
-header small,
-nav strong {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    justify-content: center;
+    color: inherit;
+    cursor: pointer;
+    border: 0;
+    font: inherit;
+    padding: 4px 7px;
+    min-height: 26px;
+    background: transparent;
+    border-radius: min(5px, var(--radius, 5px));
     white-space: nowrap;
 }
-small {
-    color: var(--quiet);
-    font-size: 0.85em;
-    font-variant-numeric: tabular-nums;
-}
-button {
-    font: inherit;
-    color: inherit;
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-    padding: 0.32rem 0.56rem;
-    border-radius: var(--radius, 5px);
-}
-button:hover,
-tbody tr:hover,
-tbody tr[data-selected='true'] {
+.studio button:not(:where(.monaco-editor *, .dory-button, .dory-select)):hover:not(:disabled) {
     background: var(--hover);
 }
-button:focus-visible,
-summary:focus-visible {
-    outline: 2px solid var(--ring, Highlight);
-}
-button[aria-pressed='true'] {
-    background: var(--sidebar-accent, var(--hover));
-    color: var(--sidebar-accent-foreground, inherit);
+.studio button:not(:where(.monaco-editor *, .dory-button, .dory-select))[aria-pressed='true'] {
+    background: var(--muted-bg);
     font-weight: 600;
+    color: var(--fg);
 }
-.studio .dory-button {
-    min-height: 1.9rem;
-    padding: 0.25rem 0.65rem;
+.studio .tool {
+    height: 26px;
+    width: 26px;
+    padding: 0;
+    flex: none;
+}
+.studio :where(button, summary, input, select):not(:where(.monaco-editor *)):focus-visible {
+    outline: 2px solid var(--ring, var(--brand));
+    outline-offset: -2px;
+}
+.studio button:not(:where(.monaco-editor *, .dory-button, .dory-select)):disabled {
+    cursor: default;
+    opacity: 0.42;
+}
+.studio svg:not(:where(.monaco-editor *)) {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.7;
+    flex: none;
+    vertical-align: middle;
+}
+.studio input[type='checkbox']:not(:where(.monaco-editor *)) {
+    accent-color: var(--brand);
+    width: 13px;
+    height: 13px;
+    cursor: pointer;
+    vertical-align: middle;
+}
+.studio :is(.dory-button, .dory-input, .dory-select) {
+    font-size: inherit;
+    height: calc(7 * var(--control-spacing));
+    padding: 0 calc(2 * var(--control-spacing));
+}
+.studio small:not(:where(.monaco-editor *)),
+.indexes small {
+    font-size: 0.92em;
+    color: var(--quiet);
+    font-weight: 400;
+}
+.studio h1 {
+    margin: 0;
+    font-size: 1.08em;
+    letter-spacing: -0.025em;
+    font-weight: 625;
+    white-space: nowrap;
+}
+.line,
+.studio label:not(:where(.monaco-editor *)) {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+.wrap {
+    flex-wrap: wrap;
+}
+.grow {
+    flex: 1;
+    min-width: 0;
+}
+.end {
+    margin-left: auto;
+}
+.scroll {
+    flex: 1;
+    overflow: auto;
+    min-height: 0;
+    min-width: 0;
+}
+.studio :where(.resource span, .openTabs span, header small, .tabs small, .value span) {
+    min-width: 0;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.studio header {
+    grid-column: 1/-1;
+    border-bottom: var(--line);
+    padding: 0 10px;
+}
+.studio header img {
+    width: 22px;
+    height: 22px;
+}
+header .readonly {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+}
+.readonly svg {
+    width: 13px;
+    height: 13px;
+}
+.studio header .grow {
+    margin-left: 7px;
+    border-left: var(--line);
+    padding-left: 13px;
+}
+.explorer,
+.main,
+.work,
+.resultPane,
+.probe,
+.stage,
+.steps {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.work,
+.resultPane,
+.probe,
+.stage {
+    flex: 1;
 }
 .explorer {
-    background: var(--sidebar, var(--background, Canvas));
     border-right: var(--line);
-    padding: 0.85rem 0.7rem;
-    overflow: auto;
-    color: var(--sidebar-foreground, inherit);
+    background: var(--sidebar, color-mix(in srgb, var(--muted-bg) 55%, var(--bg)));
+    color: var(--sidebar-foreground, var(--fg));
+    padding: 10px 8px;
 }
-.explorer .dory-input {
-    width: 100%;
-    margin-bottom: 0.7rem;
+.explorer > .line {
+    flex: none;
+    padding: 0 4px;
 }
-.explorer details {
-    margin-bottom: 0.6rem;
+.explorer .search {
+    position: relative;
+    margin: 10px 0;
 }
-summary {
+.explorer .search svg {
+    position: absolute;
+    left: 12px;
+    color: var(--quiet);
+}
+.explorer .search input {
+    padding-left: 28px;
+}
+.explorer .resource {
+    display: flex;
+    align-items: center;
+    border-radius: 5px;
+    margin-bottom: 1px;
+}
+.explorer .resource[data-active='true'] {
+    background: var(--sidebar-accent, var(--mark));
+}
+.explorer .resource[data-active='true'] .grow {
+    font-weight: 550;
+}
+.resource svg {
+    color: var(--quiet);
+}
+.explorer .resource[data-active='true'] .grow svg,
+.resource button[aria-pressed='true'] svg {
+    color: var(--brand);
+}
+.explorer .resource .grow {
+    justify-content: flex-start;
+    min-height: 31px;
+    text-align: left;
+    gap: 9px;
+    padding-left: 13px;
+    overflow: hidden;
+}
+.resource small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.resource .tool {
+    opacity: 0;
+}
+.resource .tool[aria-pressed='true'],
+.resource:hover .tool,
+.resource:focus-within .tool {
+    opacity: 1;
+    background: transparent;
+}
+.studio summary {
     cursor: pointer;
     font-weight: 550;
-    padding: 0.45rem 0.3rem;
+    padding: 7px 6px;
     overflow-wrap: anywhere;
+}
+.explorer summary {
+    font-size: 0.92em;
+    color: var(--quiet);
+    letter-spacing: 0.015em;
 }
 .explorer summary small {
     float: right;
 }
-.explorer button {
-    display: block;
-    text-align: left;
+.explorer details + details {
+    margin-top: 8px;
+    border-top: var(--line);
+    padding-top: 5px;
+}
+.workTabs,
+.tabs {
+    flex: none;
+    border-bottom: var(--line);
+    gap: 3px;
+    overflow-x: auto;
+}
+.workTabs {
+    min-height: 34px;
+    padding-right: 10px;
+    background: color-mix(in srgb, var(--muted-bg) 70%, var(--bg));
+}
+.openTabs {
+    display: flex;
+    align-items: stretch;
+    overflow: auto;
+    align-self: stretch;
+}
+.openTabs > .line {
+    flex: none;
+    max-width: 190px;
+    border-right: var(--line);
+    padding: 1px 4px;
+    gap: 0;
+}
+.openTabs .line[data-active='true'] {
+    background: var(--bg);
+    box-shadow: inset 0 2px var(--brand);
+}
+.openTabs button:first-child {
+    min-width: 0;
+}
+.openTabs .line button[aria-pressed='true'] {
+    background: transparent;
+}
+.openTabs .tool {
+    width: 22px;
+}
+.openTabs .tool svg {
+    width: 12px;
+}
+.tabs {
+    padding: 0 12px;
+    color: var(--quiet);
+    gap: 5px;
+}
+.tabs button {
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    padding: 9px 8px 8px;
+}
+.studio .tabs button[aria-pressed='true'] {
+    border-bottom-color: var(--primary, var(--brand));
+    background: transparent;
+}
+.tabs.mini {
+    margin-top: 6px;
+}
+.tabs.mini button:first-child {
+    margin-right: auto;
+}
+.tabs.mini .tool {
+    height: 34px;
+    padding: 0;
+}
+.tabs small {
+    padding-left: 10px;
+}
+.strip {
+    border-bottom: var(--line);
+    padding: 7px 14px;
+    flex: none;
+}
+.composer {
+    max-height: 50dvh;
+    overflow: auto;
+    flex: none;
+    border-bottom: var(--line);
+}
+.commands {
+    border-bottom: 0;
+    gap: 5px;
+}
+.find {
+    padding: 0 14px 10px;
+}
+.find > .line + .line {
+    margin-top: 8px;
+}
+.find > .line:first-child label {
+    font-weight: 550;
+}
+.find .line .grow {
+    min-width: 70px;
+}
+.options label {
+    font-size: 0.93em;
+    color: var(--quiet);
+}
+.options label input {
+    width: 62px;
+}
+.options label.grow input {
+    flex: 1;
+}
+.studio .mono,
+code:not(:where(.monaco-editor *)),
+pre:not(:where(.monaco-editor *)) {
+    font-family: var(--font-mono);
+    font-size: 0.95em;
+    letter-spacing: -0.015em;
+}
+.studio pre:not(:where(.monaco-editor *)) {
+    margin: 0;
+    padding: 10px 15px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+.studio .codeBox pre {
+    max-height: 125px;
+    overflow: auto;
+    padding: 0 8px;
+}
+.queryEditor {
+    height: clamp(125px, 22dvh, 300px);
+    resize: vertical;
+    overflow: auto;
+    min-height: 90px;
+    max-height: 40dvh;
+}
+.pipeline {
+    display: flex;
+    border-top: var(--line);
+}
+.steps {
+    width: clamp(156px, 24%, 260px);
+    max-height: 31dvh;
+    overflow: auto;
+    border-right: var(--line);
+    padding: 7px;
+    background: color-mix(in srgb, var(--muted-bg) 48%, var(--bg));
+}
+.steps > .line {
+    flex: none;
+}
+.steps .step {
+    margin-top: 6px;
+    gap: 1px;
+    padding: 0 4px;
+}
+.step button {
+    justify-content: flex-start;
+    gap: 10px;
+}
+.step[data-active='true'],
+.step[data-active='true'] button[aria-pressed='true'] {
+    background: var(--mark);
+}
+.step:has(input:not(:checked)) button {
+    opacity: 0.55;
+    text-decoration: line-through;
+}
+.stage > .line {
+    padding: 4px 10px;
+    flex: none;
+}
+.stage .queryEditor {
+    height: clamp(110px, 19dvh, 245px);
+}
+.lookup label {
+    flex: 1;
+    min-width: 116px;
+    flex-direction: column;
+    align-items: flex-start;
+    font-size: 0.93em;
+    gap: 2px;
+}
+.lookup :is(.dory-input, .dory-select) {
     width: 100%;
+}
+.resultTools {
+    gap: 3px;
+    padding-block: 6px;
+}
+.resultTools small {
+    padding-right: 8px;
+}
+.studio .resultTools button[aria-pressed='true'] {
+    background: var(--mark);
+    color: var(--brand);
+}
+.notice,
+.studio [role='alert']:not(:where(.monaco-editor *)) {
+    font-size: 0.95em;
+    padding: 7px 14px;
+    overflow-wrap: anywhere;
+    color: var(--quiet);
+    background: var(--muted-bg);
+}
+.studio [role='alert']:not(:where(.monaco-editor *)) {
+    color: var(--destructive, var(--fg));
+}
+.colPicker {
+    max-height: 145px;
+    overflow: auto;
+}
+.results,
+.split {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+}
+.studio table:not(:where(.monaco-editor *)) {
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 100%;
+    text-align: left;
+}
+.studio td:not(:where(.monaco-editor *)),
+.studio th:not(:where(.monaco-editor *)) {
+    border-right: var(--line);
+    border-bottom: var(--line);
+    padding: 5px 10px;
+    vertical-align: middle;
+}
+.studio thead th:not(:where(.monaco-editor *)) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--muted-bg);
+    font-size: 0.93em;
+    font-weight: 550;
+    white-space: nowrap;
+}
+.studio .grid td,
+.studio .grid th {
+    padding: 0 9px;
+    white-space: nowrap;
+    height: 33px;
+    max-width: 300px;
+}
+.grid td > button {
+    display: inline-block;
+    text-align: left;
+    min-height: 30px;
+    padding-inline: 1px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    width: 100%;
+    border-radius: 0;
+}
+.grid td > button:hover:not(:disabled) {
+    background: transparent;
+}
+.grid td:first-child > button {
+    width: auto;
+    padding-left: 4px;
+    font-size: 0.92em;
+    color: var(--quiet);
+}
+.grid td:first-child svg {
+    width: 12px;
+}
+.grid thead th:not(:first-child) {
+    position: sticky;
+    padding-right: 45px;
+}
+.grid th span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.grid th .tool {
+    position: absolute;
+    right: 22px;
+    top: 3px;
+    width: 20px;
+    opacity: 0;
+}
+.grid th .tool:last-child {
+    right: 2px;
+}
+.grid th:hover .tool,
+.grid th:focus-within .tool {
+    opacity: 1;
+}
+.grid td:first-child,
+.grid th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--bg);
+    min-width: 74px;
+    color: var(--quiet);
+    border-right: var(--line);
+}
+.grid th:first-child {
+    background: var(--muted-bg);
+    padding-left: 17px;
+    z-index: 2;
+}
+.studio tbody tr:hover,
+.studio tbody tr[data-selected='true'],
+.indexes [data-selected='true'] {
+    background: var(--mark);
+}
+.grid [data-kind='oid'],
+.grid [data-kind='date'] {
+    color: var(--quiet);
+    font-size: 0.91em;
+}
+.grid [data-kind='oid'] {
+    font-family: ui-monospace, monospace;
+}
+.grid :is([data-kind='null'], [data-kind='undefined']) {
+    font-style: italic;
+    color: var(--quiet);
+}
+.grid :is([data-kind='numberDouble'], [data-kind='numberInt'], [data-kind='numberLong'], [data-kind='numberDecimal']) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.grid :is([data-kind='array'], [data-kind='object']) {
+    color: var(--brand);
+}
+.detail {
+    flex: 0 0 min(40%, 480px);
+    overflow: auto;
+    border-left: var(--line);
+    background: var(--bg);
+    min-width: 290px;
+}
+.detail .strip {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 1;
+}
+.cellValue {
+    padding: 12px;
+    background: var(--muted-bg);
+    border-bottom: var(--line);
+}
+.cellValue code {
+    display: block;
+    padding-block: 8px;
+    max-height: 95px;
+    overflow: auto;
+}
+.branch {
+    margin: 5px 0 5px 12px;
+    padding-left: 7px;
+    border-left: var(--line);
+}
+.jsonTree {
+    padding: 8px 12px 12px 6px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+.studio .jsonTree :is(.jsonKey, .jsonValue) {
+    display: inline;
+    vertical-align: baseline;
+    padding: 1px 3px;
+    min-height: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: inherit;
+    text-indent: 0;
+    text-align: left;
+    user-select: text;
+}
+.studio .jsonTree .jsonKey {
+    font-weight: 600;
+}
+.studio .jsonTree .jsonValue small {
+    margin-right: 6px;
+    color: var(--brand);
+}
+.studio .jsonTree .jsonValue[aria-expanded='true'] {
+    background: var(--mark);
+}
+.jsonTree .jsonActions {
+    background: var(--muted-bg);
+    margin-block: 4px;
+    padding: 4px;
+    color: var(--fg);
+    text-indent: 0;
+}
+.jsonActions code {
+    padding-inline: 5px;
+    color: var(--quiet);
+}
+.studio .jsonTree label {
+    display: inline;
+    line-height: inherit;
+}
+
+.studio .readJson .findJson {
+    position: absolute;
+    right: 12px;
+    top: 5px;
+    z-index: 3;
+    background: var(--bg);
+    border: var(--line);
+    color: var(--quiet);
+}
+.studio .readJson:has(.find-widget.visible) .findJson {
+    display: none;
+}
+
+.readJson {
+    position: relative;
+    height: clamp(180px, 36dvh, 420px);
+    overflow: hidden;
+}
+.rawResult,
+.split > .scroll {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+}
+.rawResult .readJson,
+.split .readJson {
+    flex: 1;
+    height: auto;
+}
+.detail .readJson {
+    height: calc(100% - 43px);
+}
+.codeBox .readJson {
+    height: 125px;
+    flex: 1;
+}
+.compare {
+    table-layout: fixed;
+    width: 100%;
+}
+.compare th:first-child {
+    width: 20%;
+}
+.compare code {
+    padding: 5px;
+}
+.compare tr[data-changed='true'] td {
+    background: var(--mark);
+}
+.bars {
+    padding: 12px;
+}
+.bars .line {
+    padding: 4px;
+}
+.bars span {
+    flex: 0 0 22%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.explorer button span {
-    color: var(--quiet);
-    padding-right: 0.3rem;
+.bars .grow i {
+    display: block;
+    background: var(--brand);
+    height: 12px;
 }
-.main {
+.bars .grow i[data-negative='true'] {
+    background: var(--destructive, var(--fg));
+}
+.bars b {
+    min-width: 5rem;
+    text-align: right;
+}
+.metaTable .value {
+    font-size: 0.92em;
+    background: var(--muted-bg);
+    margin: 2px;
+}
+.metaTable .value span {
+    max-width: 125px;
+}
+.metaTable meter {
+    accent-color: var(--brand);
+    height: 12px;
+    width: 74px;
+}
+.indexes details {
+    border-bottom: var(--line);
+    padding: 10px;
+}
+.indexes summary > * {
+    margin-right: 20px;
+}
+.counters {
     display: flex;
-    flex-direction: column;
-    overflow: auto;
-    min-width: 0;
-}
-nav {
-    padding-block: 0;
-    gap: 0.2rem;
-    overflow-x: auto;
-    flex-shrink: 0;
-}
-nav strong {
-    min-width: 6rem;
-}
-nav button {
-    white-space: nowrap;
-    border-radius: 0;
-    border-bottom: 2px solid transparent;
-    padding: 0.85rem 0.68rem;
-    color: var(--quiet);
-}
-nav button[aria-pressed='true'] {
-    background: transparent;
-    color: inherit;
-    border-bottom-color: var(--primary, CanvasText);
-}
-.editor {
-    height: clamp(7rem, 24dvh, 23rem);
-    resize: vertical;
-    overflow: auto;
-    min-height: 5rem;
-    max-height: 60dvh;
-}
-.cm-editor {
-    height: 100%;
-    font-size: 0.91rem;
-    background: var(--code, var(--background, Canvas));
-    color: var(--code-foreground, inherit);
-}
-.cm-editor .cm-gutters {
-    background: var(--muted, ButtonFace);
-    color: var(--quiet);
-    border-right: var(--line);
-}
-.cm-editor .cm-activeLine,
-.cm-editor .cm-activeLineGutter {
-    background: color-mix(in srgb, currentColor 4%, transparent);
-}
-.cm-editor .cm-content {
-    caret-color: currentColor;
-}
-.cm-editor .cm-cursor {
-    border-left-color: currentColor;
-}
-.cm-editor.cm-focused {
-    outline: none;
-}
-.strip {
+    gap: 16px;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.6rem;
+    align-items: start;
+    padding: 10px 15px;
 }
-.results {
-    display: flex;
+.metrics {
     flex: 1;
-    position: relative;
-    min-height: 10rem;
-    overflow: hidden;
+    min-width: min(280px, 100%);
 }
-.scroll,
-.results .dory-table,
-.detail {
-    flex: 1;
-    min-width: 0;
-    overflow: auto;
-    border: 0;
-    border-radius: 0;
-}
-.scroll,
-.detail {
-    padding: 0.6rem 1rem;
-    overflow-wrap: anywhere;
-}
-.studio .dory-table td,
-.studio .dory-table th {
-    max-width: 24rem;
-    padding: 0.42rem 0.9rem;
-    font-variant-numeric: tabular-nums;
-}
-.results td {
-    cursor: pointer;
-}
-.detail {
-    border-left: var(--line);
-    flex: 0 0 40%;
-    background: var(--background, Canvas);
-}
-.detail .strip {
-    position: sticky;
-    top: -0.6rem;
+.metrics .strip {
     padding-inline: 0;
-    background: inherit;
 }
-.tree {
-    margin-left: 0.65rem;
-    padding-left: 0.8rem;
-    border-left: var(--line);
-    line-height: 1.9;
+.metrics p {
+    color: var(--quiet);
+    font-size: 0.93em;
 }
-.tree strong {
-    font-weight: 500;
+.metrics dl > div {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: var(--line);
+    padding: 10px 5px;
+}
+.metrics dt {
     color: var(--quiet);
 }
-code,
-pre {
-    font:
-        0.88rem/1.65 ui-monospace,
-        monospace;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
+.metrics dd {
+    font-weight: 550;
 }
-[role='alert'] {
-    color: var(--destructive, CanvasText);
-    padding: 0.4rem;
+.split > div + div {
+    border-left: var(--line);
 }
-@media (max-width: 730px) {
-    .studio {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto auto minmax(0, 1fr);
-    }
-    .studio.hidden {
-        grid-template-rows: auto minmax(0, 1fr);
-    }
-    .explorer {
-        max-height: 23dvh;
-        border-bottom: var(--line);
+.split > .scroll > b {
+    position: sticky;
+    top: 0;
+    display: block;
+    background: var(--muted-bg);
+    padding: 7px 12px;
+}
+.plan {
+    padding: 10px;
+}
+.plan .line {
+    padding: 5px;
+}
+.branch .mono {
+    background: var(--mark);
+    color: var(--brand);
+    padding: 3px 10px;
+}
+@media (max-width: 860px) {
+    .tabs small {
+        display: none;
     }
     .detail {
         position: absolute;
         inset: 0;
-        z-index: 2;
+        z-index: 4;
+        min-width: 0;
     }
-    .strip {
-        padding: 0.35rem;
+    .commands {
+        gap: 3px;
     }
-    .main {
-        min-height: 0;
+    .find > .line {
+        flex-wrap: wrap;
     }
-    header {
-        padding: 0.4rem;
+    .studio .workTabs > .tool {
+        width: 21px;
     }
-    h1 {
-        font-size: 0.93rem;
+}
+@media (max-width: 720px) {
+    .studio {
+        grid-template-columns: minmax(0, 1fr);
+        position: relative;
+    }
+    .explorer {
+        position: absolute;
+        inset: 40px auto 0 0;
+        width: min(85%, 286px);
+        background: var(--bg);
+        z-index: 8;
+    }
+    .studio .strip {
+        padding: 5px 8px;
+    }
+    .tabs {
+        padding: 0 4px;
+    }
+    .tabs button {
+        padding-inline: 5px;
+    }
+    .composer {
+        max-height: 55dvh;
+    }
+    .steps {
+        width: 137px;
+    }
+    .stage > .line {
+        gap: 2px;
+    }
+    .studio header .grow {
+        margin: 0;
+        border: none;
+        padding: 0;
+    }
+    .find .grow {
+        flex-basis: 65%;
+    }
+    .find .options .grow {
+        flex-basis: 90%;
+    }
+    .readonly {
+        font-size: 11px;
+    }
+    .resource .tool {
+        opacity: 1;
+    }
+    .grid th .tool {
+        opacity: 0.65;
     }
 }
 
-.studio {
-    --hover: var(--accent, color-mix(in srgb, CanvasText 9%, Canvas));
-    --quiet: var(--muted-foreground, color-mix(in srgb, CanvasText 72%, Canvas));
+.studio .grid td:first-child,
+.studio .grid th:first-child {
+    width: 80px;
+    min-width: 80px;
+    max-width: 80px;
 }
-.studio .dory-table th,
-.cm-editor .cm-gutters {
-    background: var(--muted, color-mix(in srgb, CanvasText 6%, Canvas));
-    color: var(--quiet);
+.studio .grid td:first-child button {
+    max-width: 40px;
 }
-.studio .dory-table th {
-    text-align: left;
+.studio .grid tr > td,
+.studio .grid tr > th {
+    height: 33px;
+    padding-block: 0;
 }
-.studio .dory-table tbody td:first-child button {
-    color: var(--quiet);
+.studio .grid tr td > button {
+    height: 32px;
+    max-height: 32px;
+    min-height: 0;
 }
-.studio .cm-editor .cm-gutters {
-    padding-right: 0.2rem;
+.studio .grid tr td > button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
-.studio button[aria-pressed='true'] {
-    color: var(--foreground, CanvasText);
+.studio .grid tr td > button[data-kind='oid'] {
+    letter-spacing: -0.03em;
 }
-.studio [role='alert'] {
-    overflow-wrap: anywhere;
+.studio :where(.resultPane, .probe, .work, .main) {
+    min-height: 0;
 }
-.studio .editor .cm-content {
-    font-family: ui-monospace, monospace;
+.studio .grid tr :is(td, th)[data-pin='true'] {
+    position: sticky;
+    background: var(--bg);
+    width: 170px;
+    min-width: 170px;
+    max-width: 170px;
 }
-.studio header img {
-    width: 1.45rem;
-    height: 1.45rem;
+.studio .grid tr th[data-pin='true'] {
+    background: var(--muted-bg);
+    z-index: 2;
+}
+.studio .grid tr td[data-pin='true'] {
+    z-index: 1;
+}
+.studio .grid tr td:first-child {
+    z-index: 2;
+}
+.studio .grid tr th:first-child {
+    z-index: 3;
+}
+.studio .line.quick {
+    border-bottom: var(--line);
+    padding: 6px 10px;
+    font-size: 0.94em;
+}
+.quick :is(.dory-input, .dory-button, .dory-select) {
+    min-width: 70px;
+}
+.quick :is(.dory-input, .dory-select) {
+    max-width: 220px;
 }
