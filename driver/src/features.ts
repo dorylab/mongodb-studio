@@ -13,6 +13,11 @@ export const features: Features = {
         'overview',
         'performance',
         'previewStage',
+        'workListDatabases',
+        'getDocument',
+        'workWrite_insert',
+        'workWrite_update',
+        'workWrite_delete',
     ],
     capabilities: ['catalog.list', 'schema.read', 'data.scan'],
 };

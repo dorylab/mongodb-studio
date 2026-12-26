@@ -3,7 +3,7 @@
     "apiVersion": 2,
     "id": "dory.mongodb-studio",
     "name": "MongoDB Studio",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "publisher": "dory",
     "type": "datasource",
     "driver": {
@@ -213,7 +213,54 @@
             "explain",
             "overview",
             "performance",
-            "previewStage"
+            "previewStage",
+            "workListDatabases",
+            "getDocument",
+            "workWrite_insert",
+            "workWrite_update",
+            "workWrite_delete"
+        ],
+        "work": [
+            {
+                "method": "workListDatabases",
+                "description": "{} returns accessible databases."
+            },
+            {
+                "method": "listCollections",
+                "description": "{database} returns accessible collections and views."
+            },
+            {
+                "method": "find",
+                "description": "{database,collection,body:{filter,projection?,sort?,skip?,limit?}}. Read one page of up to 50 documents with Extended JSON."
+            },
+            {
+                "method": "aggregate",
+                "description": "{database,collection,body:[stage,...]} read-only MongoDB pipeline. Use $limit. No JavaScript or write stages."
+            },
+            {
+                "method": "listIndexes",
+                "description": "{database,collection} lists indexes."
+            },
+            {
+                "method": "inferSchema",
+                "description": "{database,collection,body?:{filter?,size?}} samples BSON fields."
+            },
+            {
+                "method": "getDocument",
+                "description": "{database,collection,id} reads a document and version for conditional update/delete. Use an existing collection. id must be a string, safe integer or {\"$oid\":\"24 hex digits\"}."
+            },
+            {
+                "method": "workWrite_insert",
+                "description": "{database,collection,id,document} inserts one new ID. document is plain JSON without _id. Use an existing collection. id must be a string, safe integer or {\"$oid\":\"24 hex digits\"}."
+            },
+            {
+                "method": "workWrite_update",
+                "description": "{database,collection,id,version,patch} updates one document. patch contains plain JSON fields without _id. Use version from getDocument. Use an existing collection. id must be a string, safe integer or {\"$oid\":\"24 hex digits\"}."
+            },
+            {
+                "method": "workWrite_delete",
+                "description": "{database,collection,id,version} deletes one document. Use version from getDocument. Use an existing collection. id must be a string, safe integer or {\"$oid\":\"24 hex digits\"}."
+            }
         ]
     },
     "ui": {

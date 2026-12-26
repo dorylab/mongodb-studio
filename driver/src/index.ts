@@ -7,6 +7,7 @@ import { bounded, record, valid, timeout, resolveHost, failure, type Row } from 
 export { hello } from './features';
 
 import { parseQuery, infer, sampling } from './queries';
+import { documentOperation, type WorkDocument } from './documents';
 import { preview } from './preview';
 export { parseQuery } from './queries';
 export function connectionUri(o: RemoteValues) {
@@ -370,13 +371,24 @@ export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<
             }
             return { rows, nextOffset: offset + rows.length, hasMore: false };
         },
-        async invoke({ method, args: a }, signal) {
+        async invoke({ method, args: a }, signal, context) {
             signal.throwIfAborted();
             try {
-                if (method === 'listDatabases') return await databases(signal);
+                if (method === 'listDatabases' || method === 'workListDatabases') return await databases(signal);
                 if (method === 'listCollections') return await collections(a.database, signal);
                 if (method === 'closeCursor') return await release(String(a.cursor));
                 if (method === 'nextPage') return await page(String(a.cursor), signal);
+                if (method === 'getDocument' || method.startsWith('workWrite_')) {
+                    if (method !== 'getDocument') valid(context?.workWrite === true, 'FORBIDDEN');
+                    const { db, col } = names(a.database, a.collection);
+                    valid(!['config', 'admin', 'local'].includes(db.toLowerCase()), 'FORBIDDEN');
+                    const allowed = await collections(db, signal);
+                    valid(
+                        allowed.some((item) => item.name === col && item.kind === 'collection'),
+                        'FORBIDDEN',
+                    );
+                    return await documentOperation(method, a, client.db(db).collection<WorkDocument>(col), signal, ms, context);
+                }
                 return await run(method, a, signal);
             } catch (e) {
                 return failure(e);

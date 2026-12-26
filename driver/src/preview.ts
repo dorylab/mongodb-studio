@@ -66,7 +66,7 @@ export function preview(): DriverConnection {
         },
         invoke({ method, args: a }, signal) {
             signal.throwIfAborted();
-            if (method === 'listDatabases') return ['ecommerce'];
+            if (method === 'listDatabases' || method === 'workListDatabases') return ['ecommerce'];
             if (method === 'listCollections') return Object.keys(fixtures).map((name) => ({ name, kind: 'collection' }));
             if (method === 'closeCursor') {
                 cursors.delete(String(a.cursor));
