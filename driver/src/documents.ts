@@ -52,12 +52,14 @@ export async function documentOperation(
     valid(Object.keys(args).every((key) => ['database', 'collection', 'id', ...extra].includes(key)));
     const _id = documentId(args.id);
     // Force acknowledged writes even if a URI specified w=0. Use binary comparison for keys and document values.
-    const options = { signal, timeoutMS, writeConcern: { w: 1 }, collation: { locale: 'simple' } };
+    const writeOptions = { signal, timeoutMS, writeConcern: { w: 1 } };
     if (method === 'workWrite_insert') {
-        const result = await target.insertOne({ _id, ...fields(args.document) }, options);
+        const result = await target.insertOne({ _id, ...fields(args.document) }, writeOptions);
         valid(result.acknowledged);
         return { affected: 1 };
     }
+    // MongoDB rejects collation on insert. Only comparisons need binary matching.
+    const options = { ...writeOptions, collation: { locale: 'simple' } };
     const current = await target.findOne({ _id }, { signal, timeoutMS, collation: options.collation });
     signal.throwIfAborted();
     valid(current);

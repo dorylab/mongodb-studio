@@ -36,6 +36,7 @@ test('writes use a single literal id, existing version, and atomic snapshot comp
     expect(version).toMatch(/^[a-f0-9]{64}$/);
     expect(await run('workWrite_insert', { document: { status: 'new' } })).toEqual({ affected: 1 });
     expect(db.insertOne).toHaveBeenCalledWith({ _id: args.id, status: 'new' }, expect.objectContaining({ writeConcern: { w: 1 } }));
+    expect(db.insertOne.mock.calls[0][1]).not.toHaveProperty('collation');
     expect(await run('workWrite_update', { version, patch: { status: 'paid' } })).toEqual({ affected: 1 });
     const filter = { _id: args.id, $expr: { $eq: ['$$ROOT', { $literal: current }] } };
     expect(db.updateOne).toHaveBeenCalledWith(filter, { $set: { status: 'paid' } }, expect.objectContaining({ upsert: false }));
