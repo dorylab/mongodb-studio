@@ -42,7 +42,9 @@ Dory の読み取り専用ワークスペース。対象バージョンは Mongo
 
 ## 開発
 
-Node.js 24 と npm を使用します。`vendor/` は対応する先行版の Dory 依存関係です。対象環境でビルドします。`npm run preview` はサンプルを使います。Ctrl+C で終了します。`npm run package` は未署名のカタログ案を作ります。ローカル版は別のアプリ ID とドライバー ID を使います。
+`driver/src` の `defineDriver` は `dory.manifest.json` から機能の宣言を読み込み、接続の管理とリクエストの検証を行います。ドライバーにはデータベース操作を実装し、Work での承認と再読み込みによる検証はホストに任せます。
+
+Node.js 24 と npm を使用します。`vendor/` で App Kit とドライバープロトコルを 1.1.0 に固定しています。Monaco エディターとサイドバーナビゲーションに対応するため、UI とブラウザー SDK は 1.0.0 を維持し、npm overrides でプロトコルを 1.1.0 に統一します。対象環境でビルドします。`npm run preview` はサンプルを使います。Ctrl+C で終了します。`npm run package` は未署名のカタログ案を作ります。ローカル版は別のアプリ ID とドライバー ID を使います。
 
 ```sh
 npm ci

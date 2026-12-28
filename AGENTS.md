@@ -4,7 +4,7 @@ Read the matching project guide before editing. Use [English](README.md), [ç®€ä½
 
 ## Plan the smallest change
 
-- Inspect `dory.manifest.json` for the app type, views, declared permissions and driver methods. Use remote data source API v2. The bundled CLI docs still describe directory drivers for v1. The SDK version is pinned in `package.json`. Read matching local docs with `npm run --silent docs -- agent --locale en --json`, substituting the user's locale. Query `api.data`, `api.driver` or `cli` by topic ID.
+- Inspect `dory.manifest.json` for the app type, views, declared permissions and driver methods. Use remote data source API v2. Use `defineDriver` from `@getdory/app-protocol/driver` and declare supported operations in the manifest. Keep preview access read-only. The SDK version is pinned in `package.json`. Read matching local docs with `npm run --silent docs -- agent --locale en --json`, substituting the user's locale. Query `api.data`, `api.driver` or `cli` by topic ID.
 - Use Node.js 24+, npm, strict TypeScript, React and Vite. Keep the SDK provider in `frontend/src/main.tsx` and export a React component from `frontend/src/App.tsx` for Fast Refresh. Use only public Dory packages. Avoid Dory source imports, direct IPC and custom window messaging.
 - Use `useMessages` with en, zh, ja and es including accessible names. Format numbers and dates with `useAppLocale()`. Translate local menu titles with `titleI18n`. Use the host theme variables and App UI controls. Check keyboard focus, both themes, and loading, empty and error states.
 

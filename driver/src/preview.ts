@@ -58,10 +58,11 @@ export function preview(): DriverConnection {
         describeTable: ({ table }) => infer((fixtures[table.split('.')[1]] ?? []).map(encode)).fields,
         scan: ({ table, offset, limit }) => {
             const rows = fixtures[table.split('.')[1]] ?? [];
+            const page = rows.slice(offset, offset + limit).map(encode);
             return {
-                rows: rows.slice(offset, offset + limit).map(encode),
+                rows: page,
                 hasMore: offset + limit < rows.length,
-                nextOffset: offset + limit,
+                nextOffset: offset + page.length,
             };
         },
         invoke({ method, args: a }, signal) {

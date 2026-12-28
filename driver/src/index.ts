@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { resolveSrv } from 'node:dns/promises';
 import { MongoClient, BSON, type Document, type AbstractCursor, type MongoClientOptions } from 'mongodb';
-import type { AppDriver, RemoteConfig, DriverConnection, RemoteValues } from '@getdory/app-protocol';
+import type { RemoteConfig, RemoteValues } from '@getdory/app-protocol';
 import { features } from './features';
 import { bounded, record, valid, timeout, resolveHost, failure, type Row } from './common';
-export { hello } from './features';
+import { defineDriver, type DriverOperations } from '@getdory/app-protocol/driver';
 
 import { parseQuery, infer, sampling } from './queries';
 import { queryDocuments, documentOperation, type StoredDocument } from './documents';
@@ -97,15 +97,6 @@ async function connect(o: RemoteValues, s: AbortSignal) {
         s.removeEventListener('abort', cancel);
     }
 }
-export const test: AppDriver<RemoteConfig>['test'] = async (c, s) => {
-    if (c.preview) return;
-    try {
-        const db = await connect(c.remote, s);
-        await db.close();
-    } catch (e) {
-        failure(e);
-    }
-};
 function names(db: unknown, col: unknown) {
     valid(
         typeof db === 'string' &&
@@ -130,7 +121,7 @@ function decode(v: unknown): Document {
     return BSON.EJSON.deserialize((v ?? {}) as Document, { relaxed: false });
 }
 type State = { cursor: AbstractCursor<Document>; timer?: NodeJS.Timeout; pending?: Row; busy?: boolean };
-export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<DriverConnection> => {
+async function openSession(config: RemoteConfig, s: AbortSignal): Promise<DriverOperations> {
     s.throwIfAborted();
     if (config.preview) return preview();
     const o = config.remote;
@@ -363,7 +354,6 @@ export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<
         async delete(args, signal) {
             return documentOperation('delete', args, await target(args.table, signal), signal, ms);
         },
-        capabilities: () => features,
         async listTables(_, signal) {
             const result: string[] = [];
             for (const db of await databases(signal)) for (const item of await collections(db, signal)) result.push(db + '.' + item.name);
@@ -411,4 +401,6 @@ export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<
             await client.close();
         },
     };
-};
+}
+
+export const { hello, test, open } = defineDriver<RemoteConfig>({ features, open: openSession });

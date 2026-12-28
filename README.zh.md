@@ -42,7 +42,9 @@ Dory 只读工作台，适用于 MongoDB 7 / 8。
 
 ## 开发
 
-使用 Node.js 24 和 npm。`vendor/` 固定了配套的预发布版 Dory 依赖。请在目标系统和架构上构建。`npm run preview` 使用样例数据，按 Ctrl+C 退出。`npm run package` 生成未签名的目录草稿。本地安装包使用独立的应用和驱动 ID。
+`driver/src` 中的 `defineDriver` 从 `dory.manifest.json` 读取能力声明，统一管理连接生命周期和请求校验。驱动负责数据库操作，Work 审批与回读验证由宿主处理。
+
+使用 Node.js 24 和 npm。`vendor/` 固定 App Kit 和驱动协议为 1.1.0。Studio 保留了支持 Monaco 编辑器和侧栏导航的 1.0.0 界面库与浏览器 SDK，通过 npm overrides 共用 1.1.0 协议。请在目标系统和架构上构建。`npm run preview` 使用样例数据，按 Ctrl+C 退出。`npm run package` 生成未签名的目录草稿。本地安装包使用独立的应用和驱动 ID。
 
 ```sh
 npm ci

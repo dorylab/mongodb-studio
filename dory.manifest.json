@@ -3,7 +3,7 @@
     "apiVersion": 2,
     "id": "dory.mongodb-studio",
     "name": "MongoDB Studio",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "publisher": "dory",
     "type": "datasource",
     "driver": {

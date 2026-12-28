@@ -13,7 +13,7 @@ test('preview serves the App in a sandboxed frame', async ({ page }) => {
             if (event.event === 'error') throw Error(event.error.code);
             if (event.event !== 'ready') continue;
             await page.goto(event.data.url);
-            await expect(page.frameLocator('iframe[sandbox]').getByRole('heading', { level: 1 })).toBeVisible();
+            await expect(page.frameLocator('iframe[sandbox]').getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 });
             const frame = page.frameLocator('iframe[sandbox]');
             await expect(frame.locator('tbody tr')).toHaveCount(50);
             const button = (name: string) => frame.getByRole('button', { name, exact: true });

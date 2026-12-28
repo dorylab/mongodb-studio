@@ -42,7 +42,9 @@ Select a resource and run either example in the corresponding editor with Ctrl/C
 
 ## Development
 
-Node.js 24 and npm. `vendor/` pins Dory packages built from the matching pre-release workspace. Build on the target OS and architecture. `npm run preview` uses fixtures. Stop it with Ctrl+C. `npm run package` prepares an unsigned catalog draft. The local build has its own app and driver IDs.
+In `driver/src`, `defineDriver` reads capabilities from `dory.manifest.json` and manages the connection lifecycle and request validation. Implement database operations in the driver. Dory handles Work approvals and verification.
+
+Node.js 24 and npm. `vendor/` pins App Kit and the driver protocol at 1.1.0. Studio retains its 1.0.0 UI and browser SDK for the Monaco editor and sidebar navigation. The npm override makes both SDKs share the same protocol. Build on the target OS and architecture. `npm run preview` uses fixtures. Stop it with Ctrl+C. `npm run package` prepares an unsigned catalog draft. The local build has its own app and driver IDs.
 
 ```sh
 npm ci

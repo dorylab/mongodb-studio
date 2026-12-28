@@ -42,7 +42,9 @@ Selecciona un recurso y ejecuta los ejemplos en el editor correspondiente con Ct
 
 ## Desarrollo
 
-Usa Node.js 24 y npm. `vendor/` incluye paquetes preliminares de Dory. Compila en la plataforma de destino. `npm run preview` usa datos de ejemplo. Pulsa Ctrl+C para salir. `npm run package` prepara un borrador de catálogo sin firma. La versión local tiene sus propios identificadores de aplicación y controlador.
+En `driver/src`, `defineDriver` lee las capacidades de `dory.manifest.json`, gestiona las conexiones y valida las solicitudes. El controlador ejecuta las operaciones de base de datos. Dory gestiona la aprobación y la verificación mediante una nueva lectura en Work.
+
+Usa Node.js 24 y npm. `vendor/` fija App Kit y el protocolo del controlador en la versión 1.1.0. Studio conserva la interfaz y el SDK del navegador 1.0.0 para el editor Monaco y la navegación lateral. La configuración de npm permite compartir el protocolo 1.1.0. Compila en la plataforma de destino. `npm run preview` usa datos de ejemplo. Pulsa Ctrl+C para salir. `npm run package` prepara un borrador de catálogo sin firma. La versión local tiene sus propios identificadores de aplicación y controlador.
 
 ```sh
 npm ci

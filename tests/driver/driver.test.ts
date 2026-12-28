@@ -4,17 +4,22 @@ import manifest from '../../dory.manifest.json';
 const config = { remote: {}, preview: true };
 test('driver contract, browse and cancellation', async () => {
     const s = new AbortController().signal;
-    expect(hello().methods).toEqual(manifest.driver.methods);
+    expect(hello()).toMatchObject({ methods: manifest.driver.methods, capabilities: manifest.driver.capabilities });
     await probe(config, s);
     const conn = await open(config, s);
     try {
         const [table] = await conn.listTables!({}, s);
+        expect(conn.capabilities().capabilities).toEqual(['catalog.list', 'schema.read', 'data.scan']);
+        await expect(conn.insert({ table, id: 'preview', values: { id: 1 } })).rejects.toThrow('FORBIDDEN');
+        await expect(conn.scan({ table, limit: 201 })).rejects.toThrow('INVALID_REQUEST');
         expect((await conn.describeTable!({ table }, s)).length).toBeGreaterThan(0);
         expect((await conn.scan!({ table, limit: 10, offset: 0 }, s)).rows).toHaveLength(10);
+        expect(await conn.scan({ table, limit: 10, offset: 99999 })).toEqual({ rows: [], hasMore: false, nextOffset: 99999 });
         await expect(async () => conn.invoke!({ method: 'nextPage', args: {} }, AbortSignal.abort())).rejects.toThrow();
     } finally {
         await conn.close();
     }
+    await expect(conn.listTables({})).rejects.toThrow('SESSION_CLOSED');
 });
 import { parseQuery, connectionUri } from '../../driver/src/index';
 test('reject unsafe connection options and write or code execution stages', () => {
