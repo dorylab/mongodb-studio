@@ -40,13 +40,16 @@ export async function documentOperation(
     context?: DriverInvocationContext,
 ) {
     signal.throwIfAborted();
-    if (method !== 'getDocument') valid(context?.workWrite === true, 'FORBIDDEN');
+    const verify = method.startsWith('workVerify_');
+    if (verify) {
+        valid(!context?.workWrite && ['workVerify_insert', 'workVerify_update', 'workVerify_delete'].includes(method), 'FORBIDDEN');
+    } else if (method !== 'getDocument') valid(context?.workWrite === true, 'FORBIDDEN');
     const extra =
-        method === 'workWrite_insert'
+        method === 'workWrite_insert' || method === 'workVerify_insert'
             ? ['document']
-            : method === 'workWrite_update'
+            : method === 'workWrite_update' || method === 'workVerify_update'
               ? ['version', 'patch']
-              : method === 'workWrite_delete'
+              : method === 'workWrite_delete' || method === 'workVerify_delete'
                 ? ['version']
                 : [];
     valid(Object.keys(args).every((key) => ['database', 'collection', 'id', ...extra].includes(key)));
@@ -62,6 +65,17 @@ export async function documentOperation(
     const options = { ...writeOptions, collation: { locale: 'simple' } };
     const current = await target.findOne({ _id }, { signal, timeoutMS, collation: options.collation });
     signal.throwIfAborted();
+    if (verify) {
+        if (method === 'workVerify_delete') return { verdict: current === null ? 'matched' : 'mismatch' };
+        if (!current) return { verdict: 'mismatch' };
+        const expected = fields(method === 'workVerify_insert' ? args.document : args.patch);
+        // The client disables value promotion, so compare both sides using MongoDB's wire types.
+        const matches = Object.entries(expected).every(
+            ([key, value]) =>
+                Object.hasOwn(current, key) && Buffer.compare(BSON.serialize({ value: current[key] }), BSON.serialize({ value })) === 0,
+        );
+        return { verdict: matches ? 'matched' : 'mismatch' };
+    }
     valid(current);
     const bytes = BSON.serialize(current);
     valid(bytes.byteLength <= 65536, 'MESSAGE_TOO_LARGE');

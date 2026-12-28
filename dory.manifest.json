@@ -218,7 +218,10 @@
             "getDocument",
             "workWrite_insert",
             "workWrite_update",
-            "workWrite_delete"
+            "workWrite_delete",
+            "workVerify_insert",
+            "workVerify_update",
+            "workVerify_delete"
         ],
         "work": [
             {

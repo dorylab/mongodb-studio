@@ -18,6 +18,9 @@ export const features: Features = {
         'workWrite_insert',
         'workWrite_update',
         'workWrite_delete',
+        'workVerify_insert',
+        'workVerify_update',
+        'workVerify_delete',
     ],
     capabilities: ['catalog.list', 'schema.read', 'data.scan'],
 };

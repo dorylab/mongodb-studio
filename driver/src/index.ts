@@ -378,8 +378,8 @@ export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<
                 if (method === 'listCollections') return await collections(a.database, signal);
                 if (method === 'closeCursor') return await release(String(a.cursor));
                 if (method === 'nextPage') return await page(String(a.cursor), signal);
-                if (method === 'getDocument' || method.startsWith('workWrite_')) {
-                    if (method !== 'getDocument') valid(context?.workWrite === true, 'FORBIDDEN');
+                if (method === 'getDocument' || method.startsWith('workWrite_') || method.startsWith('workVerify_')) {
+                    if (method.startsWith('workWrite_')) valid(context?.workWrite === true, 'FORBIDDEN');
                     const { db, col } = names(a.database, a.collection);
                     valid(!['config', 'admin', 'local'].includes(db.toLowerCase()), 'FORBIDDEN');
                     const allowed = await collections(db, signal);

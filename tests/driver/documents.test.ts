@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { test, expect, vi } from 'vitest';
 import { authorizeCall } from '@getdory/app-protocol';
 import { features } from '../../driver/src/features';
@@ -58,4 +59,21 @@ test('stale, unsafe and oversized requests never reach mutation methods', async 
     await expect(run({ patch, version, id: { $ne: null } })).rejects.toThrow();
     await expect(run({ patch, version, filter: {} })).rejects.toThrow();
     expect(db.updateOne).not.toHaveBeenCalled();
+});
+
+test('Work verifies the exact id without writing or returning the document', async () => {
+    const db = fixture();
+    const run = (method: string, data = {}) => documentOperation(method, { ...args, ...data }, db, signal, 1000);
+    expect(await run('workVerify_insert', { document: { status: 'open' } })).toEqual({ verdict: 'matched' });
+    expect(await run('workVerify_update', { patch: { status: 'paid' } })).toEqual({ verdict: 'mismatch' });
+    expect(await run('workVerify_delete')).toEqual({ verdict: 'mismatch' });
+    db.findOne.mockResolvedValueOnce(null);
+    expect(await run('workVerify_delete')).toEqual({ verdict: 'matched' });
+    const { BSON } = createRequire(new URL('../../driver/package.json', import.meta.url))('mongodb');
+    const document = { amount: 18, lines: [{ price: 1.5 }] };
+    db.findOne.mockResolvedValueOnce(BSON.deserialize(BSON.serialize({ ...current, ...document }), { promoteValues: false }));
+    expect(await run('workVerify_insert', { document })).toEqual({ verdict: 'matched' });
+    expect(db.updateOne).not.toHaveBeenCalled();
+    expect(db.insertOne).not.toHaveBeenCalled();
+    expect(db.deleteOne).not.toHaveBeenCalled();
 });
