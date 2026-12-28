@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { BSON, ObjectId, type Collection, type FindOneOptions } from 'mongodb';
-import type { DriverInvocationContext } from '@getdory/app-protocol';
+import type { DriverQueryPage, QueryParams } from '@getdory/app-protocol';
 import { record, valid, type Row } from './common';
 
-export type WorkDocument = Row & { _id: string | number | ObjectId };
-type Target = Pick<Collection<WorkDocument>, 'insertOne' | 'updateOne' | 'deleteOne'> & {
-    findOne(filter: Pick<WorkDocument, '_id'>, options: FindOneOptions & { signal: AbortSignal }): Promise<WorkDocument | null>;
+export type StoredDocument = Row & { _id: string | number | ObjectId };
+type Target = Pick<Collection<StoredDocument>, 'insertOne' | 'updateOne' | 'deleteOne'> & {
+    findOne(filter: Pick<StoredDocument, '_id'>, options: FindOneOptions & { signal: AbortSignal }): Promise<StoredDocument | null>;
 };
 
 function documentId(id: unknown) {
@@ -31,66 +31,72 @@ function fields(value: unknown) {
     return value;
 }
 
-export async function documentOperation(
-    method: string,
-    args: Row,
-    target: Target,
+function revision(doc: StoredDocument) {
+    const bytes = BSON.serialize(doc);
+    valid(bytes.byteLength <= 65536, 'MESSAGE_TOO_LARGE');
+    return createHash('sha256').update(bytes).digest('hex');
+}
+
+export async function queryDocuments(
+    args: QueryParams,
+    target: Pick<Target, 'findOne'> & Pick<Collection<StoredDocument>, 'find'>,
     signal: AbortSignal,
     timeoutMS: number,
-    context?: DriverInvocationContext,
-) {
+): Promise<DriverQueryPage> {
     signal.throwIfAborted();
-    const verify = method.startsWith('workVerify_');
-    if (verify) {
-        valid(!context?.workWrite && ['workVerify_insert', 'workVerify_update', 'workVerify_delete'].includes(method), 'FORBIDDEN');
-    } else if (method !== 'getDocument') valid(context?.workWrite === true, 'FORBIDDEN');
-    const extra =
-        method === 'workWrite_insert' || method === 'workVerify_insert'
-            ? ['document']
-            : method === 'workWrite_update' || method === 'workVerify_update'
-              ? ['version', 'patch']
-              : method === 'workWrite_delete' || method === 'workVerify_delete'
-                ? ['version']
-                : [];
-    valid(Object.keys(args).every((key) => ['database', 'collection', 'id', ...extra].includes(key)));
+    valid(args.version === undefined);
+    const options = { signal, timeoutMS, collation: { locale: 'simple' } };
+    function row(doc: StoredDocument) {
+        const values: Row = BSON.EJSON.serialize(doc, { relaxed: true });
+        const id = values._id;
+        valid(
+            typeof id === 'string' || (typeof id === 'number' && Number.isSafeInteger(id)) || (record(id) && typeof id.$oid === 'string'),
+        );
+        return { id: record(id) ? { $oid: String(id.$oid) } : id, version: revision(doc), values };
+    }
+    if (args.id !== undefined) {
+        const doc = await target.findOne({ _id: documentId(args.id) }, options);
+        return { rows: doc ? [row(doc)] : [], hasMore: false };
+    }
+    const filter = args.filter ?? {};
+    validateFields(filter);
+    const cursor = target.find(filter, { ...options, limit: args.limit + 1 });
+    const rows: DriverQueryPage['rows'] = [];
+    try {
+        for await (const doc of cursor) {
+            if (rows.length === args.limit) return { rows, hasMore: true };
+            rows.push(row(doc));
+        }
+        return { rows, hasMore: false };
+    } finally {
+        await cursor.close();
+    }
+}
+
+export async function documentOperation(method: string, args: Row, target: Target, signal: AbortSignal, timeoutMS: number) {
+    signal.throwIfAborted();
+    const extra = method === 'insert' ? ['values'] : method === 'update' ? ['version', 'values'] : ['version'];
+    valid(Object.keys(args).every((key) => ['table', 'id', ...extra].includes(key)));
     const _id = documentId(args.id);
-    // Force acknowledged writes even if a URI specified w=0. Use binary comparison for keys and document values.
-    const writeOptions = { signal, timeoutMS, writeConcern: { w: 1 } };
-    if (method === 'workWrite_insert') {
-        const result = await target.insertOne({ _id, ...fields(args.document) }, writeOptions);
+    const options = { signal, timeoutMS, writeConcern: { w: 1 } };
+    if (method === 'insert') {
+        const result = await target.insertOne({ _id, ...fields(args.values) }, options);
         valid(result.acknowledged);
         return { affected: 1 };
     }
-    // MongoDB rejects collation on insert. Only comparisons need binary matching.
-    const options = { ...writeOptions, collation: { locale: 'simple' } };
-    const current = await target.findOne({ _id }, { signal, timeoutMS, collation: options.collation });
+    // Only comparisons need binary collation. MongoDB rejects collation on insert.
+    const compare = { ...options, collation: { locale: 'simple' } };
+    const current = await target.findOne({ _id }, { signal, timeoutMS, collation: compare.collation });
     signal.throwIfAborted();
-    if (verify) {
-        if (method === 'workVerify_delete') return { verdict: current === null ? 'matched' : 'mismatch' };
-        if (!current) return { verdict: 'mismatch' };
-        const expected = fields(method === 'workVerify_insert' ? args.document : args.patch);
-        // The client disables value promotion, so compare both sides using MongoDB's wire types.
-        const matches = Object.entries(expected).every(
-            ([key, value]) =>
-                Object.hasOwn(current, key) && Buffer.compare(BSON.serialize({ value: current[key] }), BSON.serialize({ value })) === 0,
-        );
-        return { verdict: matches ? 'matched' : 'mismatch' };
-    }
-    valid(current);
-    const bytes = BSON.serialize(current);
-    valid(bytes.byteLength <= 65536, 'MESSAGE_TOO_LARGE');
-    const version = createHash('sha256').update(bytes).digest('hex');
-    if (method === 'getDocument') return { version, document: BSON.EJSON.serialize(current, { relaxed: false }) };
-    valid(args.version === version);
-    // Match the entire observed document atomically. Never accept a caller-supplied predicate or update operator.
+    valid(current && args.version === revision(current));
     const filter = { _id, $expr: { $eq: ['$$ROOT', { $literal: current }] } };
-    if (method === 'workWrite_delete') {
-        const result = await target.deleteOne(filter, options);
+    if (method === 'delete') {
+        const result = await target.deleteOne(filter, compare);
         valid(result.acknowledged && Number(result.deletedCount) === 1);
         return { affected: 1 };
     }
-    valid(method === 'workWrite_update', 'FORBIDDEN');
-    const result = await target.updateOne(filter, { $set: fields(args.patch) }, { ...options, upsert: false });
+    valid(method === 'update', 'FORBIDDEN');
+    const result = await target.updateOne(filter, { $set: fields(args.values) }, { ...compare, upsert: false });
     valid(result.acknowledged && Number(result.matchedCount) === 1);
     return { affected: Number(result.modifiedCount) };
 }

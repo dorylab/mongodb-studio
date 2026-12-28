@@ -7,7 +7,7 @@ import { bounded, record, valid, timeout, resolveHost, failure, type Row } from 
 export { hello } from './features';
 
 import { parseQuery, infer, sampling } from './queries';
-import { documentOperation, type WorkDocument } from './documents';
+import { queryDocuments, documentOperation, type StoredDocument } from './documents';
 import { preview } from './preview';
 export { parseQuery } from './queries';
 export function connectionUri(o: RemoteValues) {
@@ -339,7 +339,30 @@ export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<
         cursors.set(key, { cursor });
         return await page(key, signal);
     }
+    async function target(table: string, signal: AbortSignal) {
+        signal.throwIfAborted();
+        const { db, col } = split(table);
+        valid(!['config', 'admin', 'local'].includes(db.toLowerCase()), 'FORBIDDEN');
+        const allowed = await collections(db, signal);
+        valid(
+            allowed.some((item) => item.name === col && item.kind === 'collection'),
+            'FORBIDDEN',
+        );
+        return client.db(db).collection<StoredDocument>(col);
+    }
     return {
+        async query(args, signal) {
+            return queryDocuments(args, await target(args.table, signal), signal, ms);
+        },
+        async insert(args, signal) {
+            return documentOperation('insert', args, await target(args.table, signal), signal, ms);
+        },
+        async update(args, signal) {
+            return documentOperation('update', args, await target(args.table, signal), signal, ms);
+        },
+        async delete(args, signal) {
+            return documentOperation('delete', args, await target(args.table, signal), signal, ms);
+        },
         capabilities: () => features,
         async listTables(_, signal) {
             const result: string[] = [];
@@ -371,24 +394,13 @@ export const open: AppDriver<RemoteConfig>['open'] = async (config, s): Promise<
             }
             return { rows, nextOffset: offset + rows.length, hasMore: false };
         },
-        async invoke({ method, args: a }, signal, context) {
+        async invoke({ method, args: a }, signal) {
             signal.throwIfAborted();
             try {
-                if (method === 'listDatabases' || method === 'workListDatabases') return await databases(signal);
+                if (method === 'listDatabases') return await databases(signal);
                 if (method === 'listCollections') return await collections(a.database, signal);
                 if (method === 'closeCursor') return await release(String(a.cursor));
                 if (method === 'nextPage') return await page(String(a.cursor), signal);
-                if (method === 'getDocument' || method.startsWith('workWrite_') || method.startsWith('workVerify_')) {
-                    if (method.startsWith('workWrite_')) valid(context?.workWrite === true, 'FORBIDDEN');
-                    const { db, col } = names(a.database, a.collection);
-                    valid(!['config', 'admin', 'local'].includes(db.toLowerCase()), 'FORBIDDEN');
-                    const allowed = await collections(db, signal);
-                    valid(
-                        allowed.some((item) => item.name === col && item.kind === 'collection'),
-                        'FORBIDDEN',
-                    );
-                    return await documentOperation(method, a, client.db(db).collection<WorkDocument>(col), signal, ms, context);
-                }
                 return await run(method, a, signal);
             } catch (e) {
                 return failure(e);

@@ -22,7 +22,7 @@ Los hosts compatibles permiten exportar la página en CSV (columnas visibles), J
 
 Usa Dory con la API remota v2. En el centro de aplicaciones instala el archivo `local.*.doryapp` de `dist/local` correspondiente a la plataforma y aprueba el controlador tras revisarlo. En Desktop crea y prueba la conexión. En Web autohospedada el administrador configura la fuente remota y la asigna a una organización. Los miembros seleccionan la fuente asignada.
 
-La versión 0.3 requiere un host compatible con `driver.work`. La interfaz y la vista previa son de solo lectura. Con la aprobación del host y permisos en la base de datos, Work puede insertar, actualizar o eliminar un documento por ID. Limita los permisos de escritura a la colección necesaria. Para insertar, usa un ID nuevo. Para actualizar o eliminar, consulta primero `getDocument` y envía su `version`. Si el documento cambió, revísalo antes de volver a solicitar la escritura.
+Este controlador requiere un host compatible con las operaciones estándar de registros. La interfaz y la vista previa son de solo lectura. Con la aprobación del host y permisos en la base de datos, Work puede insertar, actualizar o eliminar un documento por ID. Limita los permisos de escritura a la colección necesaria. Para insertar, usa un ID nuevo. Para actualizar o eliminar, consulta primero `query` y envía su `version`. Si el documento cambió, revísalo antes de volver a solicitar la escritura.
 
 Para consultas, usa permisos de solo lectura en la base de datos y TLS. Habilita la red privada solo en entornos de confianza. Vuelve a introducir los ajustes al editar. Comprueba la conexión a la nube en tu entorno.
 

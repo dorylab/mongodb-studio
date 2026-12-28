@@ -13,15 +13,7 @@ export const features: Features = {
         'overview',
         'performance',
         'previewStage',
-        'workListDatabases',
-        'getDocument',
-        'workWrite_insert',
-        'workWrite_update',
-        'workWrite_delete',
-        'workVerify_insert',
-        'workVerify_update',
-        'workVerify_delete',
     ],
-    capabilities: ['catalog.list', 'schema.read', 'data.scan'],
+    capabilities: ['catalog.list', 'schema.read', 'data.scan', 'data.query', 'data.insert', 'data.update', 'data.delete'],
 };
 export const hello = () => ({ protocolVersion: 1 as const, ...features });

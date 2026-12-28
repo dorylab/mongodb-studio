@@ -3,7 +3,7 @@
     "apiVersion": 2,
     "id": "dory.mongodb-studio",
     "name": "MongoDB Studio",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "publisher": "dory",
     "type": "datasource",
     "driver": {
@@ -199,7 +199,11 @@
         "capabilities": [
             "catalog.list",
             "schema.read",
-            "data.scan"
+            "data.scan",
+            "data.query",
+            "data.insert",
+            "data.update",
+            "data.delete"
         ],
         "methods": [
             "listDatabases",
@@ -213,21 +217,9 @@
             "explain",
             "overview",
             "performance",
-            "previewStage",
-            "workListDatabases",
-            "getDocument",
-            "workWrite_insert",
-            "workWrite_update",
-            "workWrite_delete",
-            "workVerify_insert",
-            "workVerify_update",
-            "workVerify_delete"
+            "previewStage"
         ],
-        "work": [
-            {
-                "method": "workListDatabases",
-                "description": "{} returns accessible databases."
-            },
+        "reads": [
             {
                 "method": "listCollections",
                 "description": "{database} returns accessible collections and views."
@@ -247,22 +239,6 @@
             {
                 "method": "inferSchema",
                 "description": "{database,collection,body?:{filter?,size?}} samples BSON fields."
-            },
-            {
-                "method": "getDocument",
-                "description": "{database,collection,id} reads a document and version for conditional update/delete. Use an existing collection. id must be a string, safe integer or {\"$oid\":\"24 hex digits\"}."
-            },
-            {
-                "method": "workWrite_insert",
-                "description": "{database,collection,id,document} inserts one new ID. document is plain JSON without _id. Use an existing collection. id must be a string, safe integer or {\"$oid\":\"24 hex digits\"}."
-            },
-            {
-                "method": "workWrite_update",
-                "description": "{database,collection,id,version,patch} updates one document. patch contains plain JSON fields without _id. Use version from getDocument. Use an existing collection. id must be a string, safe integer or {\"$oid\":\"24 hex digits\"}."
-            },
-            {
-                "method": "workWrite_delete",
-                "description": "{database,collection,id,version} deletes one document. Use version from getDocument. Use an existing collection. id must be a string, safe integer or {\"$oid\":\"24 hex digits\"}."
             }
         ]
     },

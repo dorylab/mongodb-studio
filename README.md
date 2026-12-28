@@ -22,7 +22,7 @@ On supported hosts export the current page as CSV (visible columns), JSON or JSO
 
 Use a Dory build with remote API v2. In App Center install the matching `local.*.doryapp` from `dist/local` and approve the reviewed native driver. On Desktop, create and test a connection. On self-hosted Web, a platform administrator configures the source under Remote data sources and assigns it to an organization. Members select the assigned source.
 
-Version 0.3 requires a host that supports `driver.work`. The workspace and preview remain read-only. Work can insert, update or delete one document by ID with host approval and a database account authorized for the target. Restrict writes to the required collection. Inserts require a new ID. For updates and deletes, first call `getDocument` and pass its `version`. If the document changed, inspect it again before requesting another write.
+This driver requires a host with standard record operations. The workspace and preview remain read-only. Work can insert, update or delete one document by ID with host approval and a database account authorized for the target. Restrict writes to the required collection. Inserts require a new ID. For updates and deletes, first call `query` and pass its `version`. If the document changed, inspect it again before requesting another write.
 
 For browsing, grant read-only access at the database. Use TLS. Opt into private network access only for trusted deployments. Re-enter all settings when editing. Test cloud access in your own environment.
 

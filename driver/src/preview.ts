@@ -53,7 +53,7 @@ export function preview(): DriverConnection {
         return bounded({ rows: rows.slice(0, 50).map(encode), cursor, took: 1 });
     }
     return {
-        capabilities: () => features,
+        capabilities: () => ({ ...features, capabilities: ['catalog.list', 'schema.read', 'data.scan'] }),
         listTables: () => Object.keys(fixtures).map((name) => 'ecommerce.' + name),
         describeTable: ({ table }) => infer((fixtures[table.split('.')[1]] ?? []).map(encode)).fields,
         scan: ({ table, offset, limit }) => {
@@ -66,7 +66,7 @@ export function preview(): DriverConnection {
         },
         invoke({ method, args: a }, signal) {
             signal.throwIfAborted();
-            if (method === 'listDatabases' || method === 'workListDatabases') return ['ecommerce'];
+            if (method === 'listDatabases') return ['ecommerce'];
             if (method === 'listCollections') return Object.keys(fixtures).map((name) => ({ name, kind: 'collection' }));
             if (method === 'closeCursor') {
                 cursors.delete(String(a.cursor));
