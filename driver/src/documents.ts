@@ -37,6 +37,18 @@ function revision(doc: StoredDocument) {
     return createHash('sha256').update(bytes).digest('hex');
 }
 
+// Preserve the original identifier and Extended JSON types used by write
+// verification. Relaxed EJSON alone would round Long values above 2^53.
+function queryValue(value: unknown): unknown {
+    if (value instanceof BSON.Long && !(value instanceof BSON.Timestamp) && !Number.isSafeInteger(value.toNumber())) {
+        return { $numberLong: value.toString() };
+    }
+    if (Array.isArray(value)) return value.map(queryValue);
+    if (record(value) && Object.getPrototypeOf(value) === Object.prototype)
+        return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, queryValue(child)]));
+    return BSON.EJSON.serialize(value, { relaxed: true });
+}
+
 export async function queryDocuments(
     args: QueryParams,
     target: Pick<Target, 'findOne'> & Pick<Collection<StoredDocument>, 'find'>,
@@ -47,7 +59,7 @@ export async function queryDocuments(
     valid(args.version === undefined);
     const options = { signal, timeoutMS, collation: { locale: 'simple' } };
     function row(doc: StoredDocument) {
-        const values: Row = BSON.EJSON.serialize(doc, { relaxed: true });
+        const values = Object.fromEntries(Object.entries(doc).map(([key, value]) => [key, queryValue(value)]));
         const id = values._id;
         valid(
             typeof id === 'string' || (typeof id === 'number' && Number.isSafeInteger(id)) || (record(id) && typeof id.$oid === 'string'),

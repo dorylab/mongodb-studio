@@ -28,6 +28,12 @@ Para consultas, usa permisos de solo lectura en la base de datos y TLS. Habilita
 
 Selecciona un recurso y ejecuta los ejemplos en el editor correspondiente con Ctrl/Cmd + Enter. La imagen usa datos de ejemplo.
 
+### Work · Chart · Report · Knowledge
+
+Work usa `findTable` para documentos y `aggregateTable` para canalizaciones de solo lectura. Ambos reciben `{database, collection, body}`. Para totales usa `$group` y un orden estable con `$sort`. Para obtener todos los datos evita las muestras, los límites y los desplazamientos. Knowledge llama a `describeMetadata` con un nombre como `shop.orders`. La ausencia de un campo en una muestra no demuestra que se haya eliminado.
+
+Requiere Dory 0.45.0 o posterior. Work comprueba la consulta y la versión del contenido entre páginas. Una actualización manual de una lectura repetible crea otra instantánea.
+
 **Find**
 
 ```json
@@ -44,7 +50,7 @@ Selecciona un recurso y ejecuta los ejemplos en el editor correspondiente con Ct
 
 En `driver/src`, `defineDriver` lee las capacidades de `dory.manifest.json`, gestiona las conexiones y valida las solicitudes. El controlador ejecuta las operaciones de base de datos. Dory gestiona la aprobación y la verificación mediante una nueva lectura en Work.
 
-Usa Node.js 24 y npm. `vendor/` fija App Kit y el protocolo del controlador en la versión 1.1.0. Studio conserva la interfaz y el SDK del navegador 1.0.0 para el editor Monaco y la navegación lateral. La configuración de npm permite compartir el protocolo 1.1.0. Compila en la plataforma de destino. `npm run preview` usa datos de ejemplo. Pulsa Ctrl+C para salir. `npm run package` prepara un borrador de catálogo sin firma. La versión local tiene sus propios identificadores de aplicación y controlador.
+Usa Node.js 24 y npm. `vendor/` fija App Kit y el protocolo del controlador en la versión 1.2.0. Studio conserva la interfaz y el SDK del navegador 1.0.0 para el editor Monaco y la navegación lateral. La configuración de npm permite compartir el protocolo 1.2.0. Compila en la plataforma de destino. `npm run preview` usa datos de ejemplo. Pulsa Ctrl+C para salir. `npm run package` prepara un borrador de catálogo sin firma. La versión local tiene sus propios identificadores de aplicación y controlador.
 
 ```sh
 npm ci

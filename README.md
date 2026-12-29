@@ -28,6 +28,12 @@ For browsing, grant read-only access at the database. Use TLS. Opt into private 
 
 Select a resource and run either example in the corresponding editor with Ctrl/Cmd + Enter. The screenshot shows the sample preview.
 
+### Work · Chart · Report · Knowledge
+
+Work uses `findTable` for documents and `aggregateTable` for read-only pipelines. Both take `{database, collection, body}`. For totals use `$group` with a stable `$sort`. Omit sampling, limits and offsets for complete evidence. Knowledge uses `describeMetadata` with a qualified name such as `shop.orders`. Inferred fields come from samples, so a missing field cannot establish deletion.
+
+Requires Dory 0.45.0 or later. For stable tables, Work rechecks the query and content version across pages. A manual refresh on an eligible read creates a new snapshot.
+
 **Find**
 
 ```json
@@ -44,7 +50,7 @@ Select a resource and run either example in the corresponding editor with Ctrl/C
 
 In `driver/src`, `defineDriver` reads capabilities from `dory.manifest.json` and manages the connection lifecycle and request validation. Implement database operations in the driver. Dory handles Work approvals and verification.
 
-Node.js 24 and npm. `vendor/` pins App Kit and the driver protocol at 1.1.0. Studio retains its 1.0.0 UI and browser SDK for the Monaco editor and sidebar navigation. The npm override makes both SDKs share the same protocol. Build on the target OS and architecture. `npm run preview` uses fixtures. Stop it with Ctrl+C. `npm run package` prepares an unsigned catalog draft. The local build has its own app and driver IDs.
+Node.js 24 and npm. `vendor/` pins App Kit and the driver protocol at 1.2.0. Studio retains its 1.0.0 UI and browser SDK for the Monaco editor and sidebar navigation. The npm override makes both SDKs share the same protocol. Build on the target OS and architecture. `npm run preview` uses fixtures. Stop it with Ctrl+C. `npm run package` prepares an unsigned catalog draft. The local build has its own app and driver IDs.
 
 ```sh
 npm ci

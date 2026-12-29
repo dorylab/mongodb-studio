@@ -28,6 +28,12 @@ Dory 只读工作台，适用于 MongoDB 7 / 8。
 
 选择资源后，在相应编辑器中按 Ctrl/Cmd + Enter 运行下面的示例。截图来自样例数据预览。
 
+### Work · Chart · Report · Knowledge
+
+Work 使用 `findTable` 读取文档，使用 `aggregateTable` 执行只读管道，两者均接收 `{database, collection, body}`。汇总优先使用 `$group` 和稳定的 `$sort`。全量分析请勿采样、限行或跳行。Knowledge 调用 `describeMetadata` 时传入 `shop.orders` 这样的完整名称。字段来自抽样，缺失不能证明删除。
+
+需要 Dory 0.45.0 或更高版本。跨页读取时 Work 会重新核对查询和内容版本。对可重跑的结果手动刷新会生成新快照。
+
 **Find**
 
 ```json
@@ -44,7 +50,7 @@ Dory 只读工作台，适用于 MongoDB 7 / 8。
 
 `driver/src` 中的 `defineDriver` 从 `dory.manifest.json` 读取能力声明，统一管理连接生命周期和请求校验。驱动负责数据库操作，Work 审批与回读验证由宿主处理。
 
-使用 Node.js 24 和 npm。`vendor/` 固定 App Kit 和驱动协议为 1.1.0。Studio 保留了支持 Monaco 编辑器和侧栏导航的 1.0.0 界面库与浏览器 SDK，通过 npm overrides 共用 1.1.0 协议。请在目标系统和架构上构建。`npm run preview` 使用样例数据，按 Ctrl+C 退出。`npm run package` 生成未签名的目录草稿。本地安装包使用独立的应用和驱动 ID。
+使用 Node.js 24 和 npm。`vendor/` 固定 App Kit 和驱动协议为 1.2.0。Studio 保留了支持 Monaco 编辑器和侧栏导航的 1.0.0 界面库与浏览器 SDK，通过 npm overrides 共用 1.2.0 协议。请在目标系统和架构上构建。`npm run preview` 使用样例数据，按 Ctrl+C 退出。`npm run package` 生成未签名的目录草稿。本地安装包使用独立的应用和驱动 ID。
 
 ```sh
 npm ci

@@ -3,7 +3,8 @@
     "apiVersion": 2,
     "id": "dory.mongodb-studio",
     "name": "MongoDB Studio",
-    "version": "0.5.0",
+    "version": "0.6.0",
+    "minHostVersion": "0.45.0",
     "publisher": "dory",
     "type": "datasource",
     "driver": {
@@ -217,7 +218,10 @@
             "explain",
             "overview",
             "performance",
-            "previewStage"
+            "previewStage",
+            "findTable",
+            "aggregateTable",
+            "describeMetadata"
         ],
         "reads": [
             {
@@ -225,20 +229,20 @@
                 "description": "{database} returns accessible collections and views."
             },
             {
-                "method": "find",
-                "description": "{database,collection,body:{filter,projection?,sort?,skip?,limit?}}. Read one page of up to 50 documents with Extended JSON."
-            },
-            {
-                "method": "aggregate",
-                "description": "{database,collection,body:[stage,...]} read-only MongoDB pipeline. Use $limit. No JavaScript or write stages."
-            },
-            {
                 "method": "listIndexes",
                 "description": "{database,collection} lists indexes."
             },
             {
-                "method": "inferSchema",
-                "description": "{database,collection,body?:{filter?,size?}} samples BSON fields."
+                "method": "findTable",
+                "description": "{database,collection,body:{filter,projection?,sort?,skip?,limit?}} returns a typed document table. Omit skip and limit for complete results. Use aggregateTable for totals."
+            },
+            {
+                "method": "aggregateTable",
+                "description": "{database,collection,body:[stage,...]} read-only MongoDB pipeline. Prefer $match and $group for totals. End with $sort for stable order. $sample, $skip and $limit are partial."
+            },
+            {
+                "method": "describeMetadata",
+                "description": "{table:\"database.collection\"} returns sampled BSON fields. Missing fields do not prove deletion."
             }
         ]
     },

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { BSON } from 'mongodb';
 import { aggregate, find } from 'mingo';
 import type { DriverConnection } from '@getdory/app-protocol';
+import { sampledMetadata, scanDocument, workTable } from './analysis';
 import { features } from './features';
 import { parseQuery, sampling, infer } from './queries';
 import { bounded, valid, record, type Row } from './common';
@@ -58,7 +59,7 @@ export function preview(): DriverConnection {
         describeTable: ({ table }) => infer((fixtures[table.split('.')[1]] ?? []).map(encode)).fields,
         scan: ({ table, offset, limit }) => {
             const rows = fixtures[table.split('.')[1]] ?? [];
-            const page = rows.slice(offset, offset + limit).map(encode);
+            const page = rows.slice(offset, offset + limit).map(scanDocument);
             return {
                 rows: page,
                 hasMore: offset + limit < rows.length,
@@ -67,6 +68,11 @@ export function preview(): DriverConnection {
         },
         invoke({ method, args: a }, signal) {
             signal.throwIfAborted();
+            if (method === 'describeMetadata') {
+                const collection = String(a.table).split('.')[1];
+                valid(Object.hasOwn(fixtures, collection), 'FORBIDDEN');
+                return sampledMetadata(infer(fixtures[collection].map(encode)).fields);
+            }
             if (method === 'listDatabases') return ['ecommerce'];
             if (method === 'listCollections') return Object.keys(fixtures).map((name) => ({ name, kind: 'collection' }));
             if (method === 'closeCursor') {
@@ -127,7 +133,11 @@ export function preview(): DriverConnection {
                     : select(all, { filter, limit: size });
                 return infer(rows.map(encode));
             }
-            const usePipeline = method === 'aggregate' || method === 'previewStage' || (method === 'explain' && a.kind === 'aggregate');
+            const usePipeline =
+                method === 'aggregateTable' ||
+                method === 'aggregate' ||
+                method === 'previewStage' ||
+                (method === 'explain' && a.kind === 'aggregate');
             valid(
                 parseQuery(body, usePipeline).every((key) => Object.hasOwn(fixtures, key)),
                 'FORBIDDEN',
@@ -138,6 +148,7 @@ export function preview(): DriverConnection {
                 return bounded({ input: sample(stages.slice(0, -1)), output: sample(stages) });
             }
             const rows = usePipeline ? aggregate(all, pipeline(body), options) : select(all, body);
+            if (method === 'findTable' || method === 'aggregateTable') return workTable(method, a, rows, signal);
             if (method === 'explain') {
                 const status = indexed && JSON.stringify(body).includes('"status"');
                 return {

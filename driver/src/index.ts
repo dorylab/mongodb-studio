@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { resolveSrv } from 'node:dns/promises';
 import { MongoClient, BSON, type Document, type AbstractCursor, type MongoClientOptions } from 'mongodb';
 import type { RemoteConfig, RemoteValues } from '@getdory/app-protocol';
+import { sampledMetadata, scanDocument, workTable } from './analysis';
 import { features } from './features';
 import { bounded, record, valid, timeout, resolveHost, failure, type Row } from './common';
 import { defineDriver, type DriverOperations } from '@getdory/app-protocol/driver';
@@ -270,9 +271,14 @@ async function openSession(config: RemoteConfig, s: AbortSignal): Promise<Driver
                 uptime: pick(stats, 'uptime'),
             };
         }
-        valid(['find', 'aggregate', 'explain', 'previewStage'].includes(method), 'FORBIDDEN');
+        const analysis = method === 'findTable' || method === 'aggregateTable';
+        valid(analysis || ['find', 'aggregate', 'explain', 'previewStage'].includes(method), 'FORBIDDEN');
         if (method === 'explain') valid(a.kind === 'find' || a.kind === 'aggregate');
-        const pipeline = method === 'aggregate' || method === 'previewStage' || (method === 'explain' && a.kind === 'aggregate');
+        const pipeline =
+            method === 'aggregateTable' ||
+            method === 'aggregate' ||
+            method === 'previewStage' ||
+            (method === 'explain' && a.kind === 'aggregate');
         const lookups = parseQuery(a.body, pipeline);
         if (lookups.length) {
             const allowed = await collections(db, signal);
@@ -305,10 +311,17 @@ async function openSession(config: RemoteConfig, s: AbortSignal): Promise<Driver
             : target.find(decode(body.filter), {
                   ...options,
                   projection: decode(body.projection),
-                  sort: body.sort as Document | undefined,
+                  sort: (body.sort ?? (analysis ? { _id: 1 } : undefined)) as Document | undefined,
                   skip: body.skip as number | undefined,
                   limit: body.limit as number | undefined,
               });
+        if (analysis) {
+            try {
+                return await workTable(method, a, cursor, signal);
+            } finally {
+                await cursor.close();
+            }
+        }
         if (method === 'explain') {
             const mode = a.mode ?? 'queryPlanner';
             valid(mode === 'queryPlanner' || mode === 'executionStats');
@@ -371,7 +384,7 @@ async function openSession(config: RemoteConfig, s: AbortSignal): Promise<Driver
             let bytes = 0;
             try {
                 for await (const doc of cursor) {
-                    const row = encode(doc);
+                    const row = scanDocument(doc);
                     bytes += Buffer.byteLength(JSON.stringify(row));
                     if (rows.length >= limit || bytes > 3_500_000) {
                         valid(rows.length, 'MESSAGE_TOO_LARGE');
@@ -387,6 +400,11 @@ async function openSession(config: RemoteConfig, s: AbortSignal): Promise<Driver
         async invoke({ method, args: a }, signal) {
             signal.throwIfAborted();
             try {
+                if (method === 'describeMetadata') {
+                    valid(typeof a.table === 'string');
+                    const { db, col } = split(a.table);
+                    return sampledMetadata((await schema(db, col, signal)).fields);
+                }
                 if (method === 'listDatabases') return await databases(signal);
                 if (method === 'listCollections') return await collections(a.database, signal);
                 if (method === 'closeCursor') return await release(String(a.cursor));

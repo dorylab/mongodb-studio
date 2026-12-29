@@ -28,6 +28,12 @@ Dory の読み取り専用ワークスペース。対象バージョンは Mongo
 
 対象を選び、対応するエディターで Ctrl/Cmd + Enter を押すと実行できます。画像はサンプルです。
 
+### Work · Chart · Report · Knowledge
+
+Work では `findTable` で文書を取得し、`aggregateTable` で読み取り専用パイプラインを実行します。どちらも `{database, collection, body}` を受け取ります。集計には `$group` と安定した `$sort` を使います。全件取得には標本化、件数制限、スキップを使用しないでください。Knowledge の `describeMetadata` には `shop.orders` のような完全名を渡します。標本にない項目は削除されたと判断できません。
+
+Dory 0.45.0 以降が必要です。Work は各ページのクエリと内容のバージョンを検証します。再実行可能な結果を手動で更新すると新しいスナップショットが作成されます。
+
 **Find**
 
 ```json
@@ -44,7 +50,7 @@ Dory の読み取り専用ワークスペース。対象バージョンは Mongo
 
 `driver/src` の `defineDriver` は `dory.manifest.json` から機能の宣言を読み込み、接続の管理とリクエストの検証を行います。ドライバーにはデータベース操作を実装し、Work での承認と再読み込みによる検証はホストに任せます。
 
-Node.js 24 と npm を使用します。`vendor/` で App Kit とドライバープロトコルを 1.1.0 に固定しています。Monaco エディターとサイドバーナビゲーションに対応するため、UI とブラウザー SDK は 1.0.0 を維持し、npm overrides でプロトコルを 1.1.0 に統一します。対象環境でビルドします。`npm run preview` はサンプルを使います。Ctrl+C で終了します。`npm run package` は未署名のカタログ案を作ります。ローカル版は別のアプリ ID とドライバー ID を使います。
+Node.js 24 と npm を使用します。`vendor/` で App Kit とドライバープロトコルを 1.2.0 に固定しています。Monaco エディターとサイドバーナビゲーションに対応するため、UI とブラウザー SDK は 1.0.0 を維持し、npm overrides でプロトコルを 1.2.0 に統一します。対象環境でビルドします。`npm run preview` はサンプルを使います。Ctrl+C で終了します。`npm run package` は未署名のカタログ案を作ります。ローカル版は別のアプリ ID とドライバー ID を使います。
 
 ```sh
 npm ci

@@ -71,6 +71,9 @@ test('exact reads normalize BSON values and report missing records without writi
     db.findOne.mockResolvedValueOnce(null);
     expect(await read()).toEqual({ rows: [], hasMore: false });
     const { BSON } = createRequire(new URL('../../driver/package.json', import.meta.url))('mongodb');
+    const exact = '9223372036854775807';
+    db.findOne.mockResolvedValueOnce({ ...current, nested: [{ value: BSON.Long.fromString(exact) }] });
+    expect(await read()).toMatchObject({ rows: [{ values: { nested: [{ value: { $numberLong: exact } }] } }] });
     const document = { amount: 18, lines: [{ price: 1.5 }] };
     db.findOne.mockResolvedValueOnce(BSON.deserialize(BSON.serialize({ ...current, ...document }), { promoteValues: false }));
     expect(await read()).toMatchObject({ rows: [{ id: args.id, values: { ...current, ...document } }] });
